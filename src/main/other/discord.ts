@@ -17,7 +17,7 @@ const defaultPayload = {
       start: Date.now()
       //end: Date.now() + 100000
     },
-    details: 'Nora',
+    details: 'Aron',
     //state: '',
     assets: {
       large_image: 'nora_logo',

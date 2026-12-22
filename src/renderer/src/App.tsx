@@ -360,7 +360,7 @@ export default function App() {
 
   useEffect(() => {
     const displayDefaultTitleBar = () => {
-      document.title = `Nora`;
+      document.title = `Aron`;
       storage.playback.setCurrentSongOptions('stoppedPosition', player.currentTime);
     };
     const playSongIfPlayable = () => {

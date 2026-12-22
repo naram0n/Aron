@@ -1,12 +1,12 @@
-appId: com.sandakannipunajith.nora
-productName: Nora
-executableName: Nora
+appId: com.naram0n.aron
+productName: Aron
+executableName: Aron
 copyright: Copyright © 2024 Sandakan Nipunajith
 icon: ./build/icon.ico
 artifactName: '${productName} v${version}-${os}-${arch}.${ext}'
 
 extraMetadata:
-  description: Nora
+  description: Aron
 
 directories:
   buildResources: build
@@ -62,7 +62,7 @@ fileAssociations:
     role: Editor
 
 win:
-  executableName: Nora
+  executableName: Aron
   target:
     - target: nsis
       arch:
@@ -113,6 +113,6 @@ linux:
 npmRebuild: true
 
 protocols:
-  name: nora-protocol
+  name: aron-protocol
   schemes:
-    - nora
+    - aron
