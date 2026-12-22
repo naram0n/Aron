@@ -100,7 +100,7 @@ const DuplicateArtistsSuggestion = (props: Props) => {
           }
           setIsVisible(false);
           if (duplicateIds.includes(currentlyActivePage.data?.artistId))
-            changeCurrentActivePage('Home');
+            changeCurrentActivePage('Songs');
           return addNewNotifications([
             {
               content: t('common.artistConflictResolved'),

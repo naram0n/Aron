@@ -83,7 +83,7 @@ const SeparateArtistsSuggestion = (props: Props) => {
             }));
           }
           setIsIgnored(true);
-          changeCurrentActivePage('Home');
+          changeCurrentActivePage('Songs');
 
           return addNewNotifications([
             {

@@ -5,9 +5,7 @@ import { AppUpdateContext } from '../../../contexts/AppUpdateContext';
 import { store } from '@renderer/store';
 import { useStore } from '@tanstack/react-store';
 
-type Props = { isLyricsVisible: boolean };
-
-const TitleBarContainer = (props: Props) => {
+const TitleBarContainer = () => {
   const isCurrentSongPlaying = useStore(store, (state) => state.player.isCurrentSongPlaying);
   const isMiniPlayerAlwaysOnTop = useStore(
     store,
@@ -20,8 +18,6 @@ const TitleBarContainer = (props: Props) => {
 
   const { updatePlayerType, updateUserData } = useContext(AppUpdateContext);
   const { t } = useTranslation();
-
-  const { isLyricsVisible } = props;
 
   const toggleAlwaysOnTop = useCallback(() => {
     const state = !isMiniPlayerAlwaysOnTop;
@@ -40,13 +36,7 @@ const TitleBarContainer = (props: Props) => {
         !isCurrentSongPlaying ? 'visible opacity-100' : ''
       }`}
     >
-      <div
-        className={`special-controls-container flex transition-[visibility,opacity] ${
-          isLyricsVisible
-            ? 'invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
-            : ''
-        } ${!isCurrentSongPlaying ? '!visible !opacity-100' : ''}`}
-      >
+      <div className="special-controls-container flex">
         <Button
           className="go-to-main-player-btn !mr-0 !mt-1 !rounded-md !border-0 !bg-[transparent] !p-2 text-font-color-white outline-1 outline-offset-1 focus-visible:!outline dark:text-font-color-white"
           tooltipLabel={t('player.goToMainPlayer')}

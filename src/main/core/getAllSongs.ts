@@ -4,7 +4,6 @@ import { getSongArtworkPath } from '../fs/resolveFilePaths';
 import logger from '../logger';
 import sortSongs from '../utils/sortSongs';
 import paginateData from '../utils/paginateData';
-import { getSelectedPaletteData } from '../other/generatePalette';
 import filterSongs from '../utils/filterSongs';
 
 const getAllSongs = async (
@@ -34,9 +33,7 @@ const getAllSongs = async (
         path: songInfo.path,
         year: songInfo.year,
         songId: songInfo.songId,
-        paletteData: getSelectedPaletteData(songInfo.paletteId),
         addedDate: songInfo.addedDate,
-        isAFavorite: songInfo.isAFavorite,
         isBlacklisted
       } as AudioInfo;
     });

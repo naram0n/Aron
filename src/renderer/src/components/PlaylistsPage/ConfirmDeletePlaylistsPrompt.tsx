@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
@@ -30,12 +30,6 @@ const ConfirmDeletePlaylistsPrompt = (props: ConfirmDeletePlaylistProp) => {
         })
         .catch((err) => console.error(err));
     }
-  }, [playlistIds]);
-
-  const arePlaylistsRemovable = useMemo(() => {
-    const unRemovablePlaylistIds = ['History', 'Favorites'];
-
-    return !playlistIds.some((playlistId) => unRemovablePlaylistIds.includes(playlistId));
   }, [playlistIds]);
 
   const removePlaylists = useCallback(() => {
@@ -79,23 +73,15 @@ const ConfirmDeletePlaylistsPrompt = (props: ConfirmDeletePlaylistProp) => {
           </ul>
         </div>
       </div>
-      {!arePlaylistsRemovable && (
-        <h4 className="mt-8 flex items-center justify-center font-medium text-font-color-crimson">
-          <span className="material-icons-round-outlined mr-2 text-lg">warning</span>{' '}
-          {t('resetAppConfirmationPrompt.systemPlaylistsRemovalProhibited')}
-        </h4>
-      )}
-      {arePlaylistsRemovable && (
-        <div className="buttons-container mt-8 flex w-full justify-end">
-          <Button
-            label={t('playlist.deletePlaylist', {
-              count: playlistsData.length
-            })}
-            className="delete-playlist-btn danger-btn float-right h-10 w-48 cursor-pointer rounded-lg border-[transparent] !bg-font-color-crimson text-font-color-white outline-none ease-in-out hover:border-font-color-crimson dark:!bg-font-color-crimson dark:text-font-color-white dark:hover:border-font-color-crimson"
-            clickHandler={removePlaylists}
-          />
-        </div>
-      )}
+      <div className="buttons-container mt-8 flex w-full justify-end">
+        <Button
+          label={t('playlist.deletePlaylist', {
+            count: playlistsData.length
+          })}
+          className="delete-playlist-btn danger-btn float-right h-10 w-48 cursor-pointer rounded-lg border-[transparent] !bg-font-color-crimson text-font-color-white outline-none ease-in-out hover:border-font-color-crimson dark:!bg-font-color-crimson dark:text-font-color-white dark:hover:border-font-color-crimson"
+          clickHandler={removePlaylists}
+        />
+      </div>
     </>
   );
 };

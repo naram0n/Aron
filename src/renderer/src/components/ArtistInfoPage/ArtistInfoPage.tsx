@@ -7,7 +7,6 @@ import useResizeObserver from '../../hooks/useResizeObserver';
 
 import { Album } from '../AlbumsPage/Album';
 import Song from '../SongsPage/Song';
-import Button from '../Button';
 import MainContainer from '../MainContainer';
 import Img from '../Img';
 // import Dropdown from '../Dropdown';
@@ -15,8 +14,6 @@ import Img from '../Img';
 import SeparateArtistsSuggestion from './SeparateArtistsSuggestion';
 import DuplicateArtistsSuggestion from './DuplicateArtistsSuggestion';
 import TitleContainer from '../TitleContainer';
-import SimilarArtistsContainer from './SimilarArtistsContainer';
-import Biography from '../Biography/Biography';
 import { songSortOptions } from '../SongsPage/SongOptions';
 import { store } from '@renderer/store';
 import { useStore } from '@tanstack/react-store';
@@ -32,7 +29,6 @@ const ArtistInfoPage = () => {
     (state) => state.multipleSelectionsData.isEnabled
   );
   const multipleSelectionsData = useStore(store, (state) => state.multipleSelectionsData);
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const {
     createQueue,
@@ -47,7 +43,7 @@ const ArtistInfoPage = () => {
   } = useContext(AppUpdateContext);
   const { t } = useTranslation();
 
-  const [artistData, setArtistData] = useState<ArtistInfo>();
+  const [artistData, setArtistData] = useState<Artist>();
   const [albums, setAlbums] = useState<Album[]>([]);
   const [songs, setSongs] = useState<SongData[]>([]);
   const [isAllAlbumsVisible, setIsAllAlbumsVisible] = useState(false);
@@ -89,11 +85,7 @@ const ArtistInfoPage = () => {
                 updateBodyBackgroundImage(true, x.artistArtworks?.picture_medium);
                 return {
                   ...prevData,
-                  onlineArtworkPaths: x.artistArtworks,
-                  artistPalette: x.artistPalette || prevData.artistPalette,
-                  artistBio: x.artistBio || prevData.artistBio,
-                  similarArtists: x.similarArtists || prevData.similarArtists,
-                  tags: x.tags
+                  onlineArtworkPaths: x.artistArtworks
                 };
               }
               return undefined;
@@ -179,8 +171,7 @@ const ArtistInfoPage = () => {
           if (
             event.dataType === 'songs/deletedSong' ||
             event.dataType === 'songs/newSong' ||
-            event.dataType === 'blacklist/songBlacklist' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
+            event.dataType === 'blacklist/songBlacklist'
           )
             fetchSongsData();
         }
@@ -262,7 +253,6 @@ const ArtistInfoPage = () => {
             <Song
               key={song.songId}
               index={index}
-              isIndexingSongs={preferences?.isSongIndexingEnabled}
               title={song.title}
               artists={song.artists}
               album={song.album}
@@ -270,7 +260,6 @@ const ArtistInfoPage = () => {
               songId={song.songId}
               artworkPaths={song.artworkPaths}
               path={song.path}
-              isAFavorite={song.isAFavorite}
               year={song.year}
               isBlacklisted={song.isBlacklisted}
               selectAllHandler={selectAllHandlerForSongs}
@@ -278,13 +267,7 @@ const ArtistInfoPage = () => {
             />
           );
         }),
-    [
-      handleSongPlayBtnClick,
-      isAllSongsVisible,
-      preferences?.isSongIndexingEnabled,
-      selectAllHandlerForSongs,
-      songs
-    ]
+    [handleSongPlayBtnClick, isAllSongsVisible, selectAllHandlerForSongs, songs]
   );
 
   return (
@@ -325,39 +308,6 @@ const ArtistInfoPage = () => {
                 e.pageY
               )
             }
-          />
-          <Button
-            className="absolute -bottom-5 !m-0 flex rounded-full !border-0 bg-background-color-1 !p-3 text-font-color-highlight shadow-xl outline-1 -outline-offset-[6px] hover:bg-background-color-1 focus-visible:!outline dark:bg-dark-background-color-2 dark:hover:bg-dark-background-color-2"
-            tooltipLabel={t(
-              `artistInfoPage.${artistData?.isAFavorite ? `dislikeArtist` : `likeArtist`}`,
-              {
-                name: artistData?.name
-              }
-            )}
-            iconName="favorite"
-            iconClassName={`!text-4xl !leading-none ${
-              artistData?.isAFavorite
-                ? 'material-icons-round'
-                : 'material-icons-round material-icons-round-outlined'
-            }`}
-            clickHandler={() => {
-              if (artistData)
-                window.api.artistsData
-                  .toggleLikeArtists([artistData.artistId], !artistData.isAFavorite)
-                  .then(
-                    (res) =>
-                      res &&
-                      setArtistData((prevData) =>
-                        prevData
-                          ? {
-                              ...prevData,
-                              isAFavorite: !prevData.isAFavorite
-                            }
-                          : undefined
-                      )
-                  )
-                  .catch((err) => console.error(err));
-            }}
           />
         </div>
         <div
@@ -562,23 +512,6 @@ const ArtistInfoPage = () => {
             <div className="songs-container">{songComponenets}</div>
           </>
         </MainContainer>
-      )}
-
-      {artistData?.similarArtists && (
-        <SimilarArtistsContainer similarArtists={artistData.similarArtists} />
-      )}
-
-      {artistData?.artistBio && (
-        <Biography
-          bioUserName={artistData.name}
-          bio={artistData?.artistBio}
-          tags={artistData.tags}
-          hyperlinkData={{
-            labelTitle: t('common.readMoreAboutTitle', {
-              title: artistData.name
-            })
-          }}
-        />
       )}
     </MainContainer>
   );

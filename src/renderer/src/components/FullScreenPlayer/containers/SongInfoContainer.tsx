@@ -14,10 +14,7 @@ import { store } from '@renderer/store';
 
 type Props = {
   songPos: number;
-  isLyricsVisible: boolean;
-  isLyricsAvailable: boolean;
   isMouseActive: boolean;
-  setIsLyricsVisible: (callback: (state: boolean) => boolean) => void;
 };
 
 const SongInfoContainer = (props: Props) => {
@@ -27,16 +24,11 @@ const SongInfoContainer = (props: Props) => {
   const volume = useStore(store, (state) => state.player.volume.value);
   const preferences = useStore(store, (state) => state.localStorage.preferences);
 
-  const {
-    toggleIsFavorite,
-    handleSkipBackwardClick,
-    handleSkipForwardClick,
-    toggleSongPlayback,
-    toggleMutedState
-  } = useContext(AppUpdateContext);
+  const { handleSkipBackwardClick, handleSkipForwardClick, toggleSongPlayback, toggleMutedState } =
+    useContext(AppUpdateContext);
   const { t } = useTranslation();
 
-  const { songPos, isLyricsVisible, setIsLyricsVisible, isLyricsAvailable, isMouseActive } = props;
+  const { songPos, isMouseActive } = props;
 
   const [isNextSongPopupVisible, setIsNextSongPopupVisible] = useState(false);
 
@@ -75,13 +67,7 @@ const SongInfoContainer = (props: Props) => {
   );
 
   return (
-    <div
-      className={`song-info-container peer/songInfoContainer group/songInfoContainer box-border flex max-h-80 w-full max-w-full flex-col gap-2 px-12 py-16 transition-[visibility,opacity] delay-200 ${
-        isLyricsVisible && isLyricsAvailable
-          ? 'invisible opacity-0 group-hover/fullScreenPlayer:visible group-hover/fullScreenPlayer:opacity-100'
-          : 'visible opacity-100'
-      } ${!isCurrentSongPlaying && isLyricsVisible && '!visible !opacity-100'}`}
-    >
+    <div className="song-info-container peer/songInfoContainer group/songInfoContainer box-border flex max-h-80 w-full max-w-full flex-col gap-2 px-12 py-16">
       <div className="song-img-controls-and-info-container relative grid grid-cols-[12rem_1fr] flex-row items-center gap-8 text-font-color-white lg:ml-4 lg:w-full">
         <Img
           src={currentSongData.artworkPath}
@@ -92,25 +78,6 @@ const SongInfoContainer = (props: Props) => {
         />
         <div className="song-controls-and-info-container flex h-full flex-col justify-between">
           <div className="song-controls-container flex h-fit items-center">
-            <Button
-              className="favorite-btn h-fit cursor-pointer !border-0 !bg-background-color-3/15 !p-3 text-font-color-white outline-1 outline-offset-1 !backdrop-blur-lg transition-[background] hover:!bg-background-color-3/30 focus-visible:!outline dark:text-font-color-white dark:after:bg-dark-font-color-highlight"
-              iconClassName={`!text-2xl ${
-                currentSongData.isAFavorite
-                  ? 'meterial-icons-round !text-font-color-highlight dark:!text-dark-font-color-highlight'
-                  : 'material-icons-round-outlined'
-              }`}
-              isDisabled={!currentSongData.isKnownSource}
-              tooltipLabel={
-                currentSongData.isKnownSource
-                  ? t('player.likeDislike')
-                  : t('player.likeDislikeDisabled')
-              }
-              clickHandler={() =>
-                currentSongData.isKnownSource && toggleIsFavorite(!currentSongData.isAFavorite)
-              }
-              iconName="favorite"
-              removeFocusOnClick
-            />
             <Button
               className="skip-backward-btn h-fit cursor-pointer !border-0 !bg-background-color-3/15 !p-2 text-font-color-white outline-1 outline-offset-1 !backdrop-blur-lg transition-[background] hover:!bg-background-color-3/30 focus-visible:!outline dark:text-font-color-white"
               tooltipLabel={t('player.prevSong')}
@@ -135,16 +102,6 @@ const SongInfoContainer = (props: Props) => {
               iconClassName="!text-3xl material-icons-round-outlined"
               clickHandler={handleSkipForwardClickWithParams}
               iconName="skip_next"
-              removeFocusOnClick
-            />
-            <Button
-              className={`lyrics-btn h-fit cursor-pointer !border-0 !bg-background-color-3/15 !p-3 text-font-color-white outline-1 outline-offset-1 !backdrop-blur-lg transition-[background] after:absolute after:h-1 hover:!bg-background-color-3/30 focus-visible:!outline dark:text-font-color-white ${
-                isLyricsVisible && '!text-dark-background-color-3 after:opacity-100'
-              }`}
-              iconClassName="!text-2xl"
-              clickHandler={() => setIsLyricsVisible((prevState) => !prevState)}
-              iconName="notes"
-              tooltipLabel={t('player.lyrics')}
               removeFocusOnClick
             />
             <Button

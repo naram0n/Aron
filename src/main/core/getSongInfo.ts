@@ -3,7 +3,6 @@ import { getListeningData, getSongsData } from '../filesystem';
 import { getSongArtworkPath } from '../fs/resolveFilePaths';
 import logger from '../logger';
 import sortSongs from '../utils/sortSongs';
-import { getSelectedPaletteData } from '../other/generatePalette';
 import filterSongs from '../utils/filterSongs';
 
 const getSongInfo = async (
@@ -45,12 +44,10 @@ const getSongInfo = async (
       if (results.length > 0) {
         let updatedResults: SongData[] = results.map((x) => {
           const isBlacklisted = isSongBlacklisted(x.songId, x.path);
-          const paletteData = getSelectedPaletteData(x.paletteId);
 
           return {
             ...x,
             artworkPaths: getSongArtworkPath(x.songId, x.isArtworkAvailable),
-            paletteData,
             isBlacklisted
           };
         });

@@ -1,11 +1,7 @@
 import NodeID3 from 'node-id3';
 import { ReactElement, ReactNode } from 'react';
 import { ButtonProps } from '../renderer/src/components/Button';
-import { DropdownOption } from '../renderer/src/components/Dropdown';
 import { api } from '../preload';
-import { LastFMSessionData } from './last_fm_api';
-import { SimilarArtist, Tag } from './last_fm_artist_info_api';
-import { resources } from 'src/renderer/src/i18n';
 
 declare global {
   interface Window {
@@ -28,16 +24,13 @@ declare global {
     | 'app/addMusicFolder'
     | 'app/getSong'
     | 'app/getAllSongs'
-    | 'app/toggleLikeSongs'
     | 'app/saveUserData'
     | 'app/getUserData'
     | 'app/search'
-    | 'app/getSongLyrics'
     | 'app/getSongInfo'
     | 'app/openDevTools'
     | 'app/getArtistArtworks'
     | 'app/getArtistData'
-    | 'app/getGenresData'
     | 'app/getAlbumData'
     | 'app/getPlaylistData'
     | 'app/addNewPlaylist'
@@ -81,7 +74,6 @@ declare global {
     duration: number;
     artists?: { artistId: string; name: string }[];
     album?: { albumId: string; name: string };
-    genres?: { genreId: string; name: string }[];
     albumArtists?: { artistId: string; name: string }[];
     bitrate?: number;
     trackNo?: number;
@@ -89,8 +81,6 @@ declare global {
     noOfChannels?: number;
     year?: number;
     sampleRate?: number;
-    paletteId?: string;
-    isAFavorite: boolean;
     isArtworkAvailable: boolean;
     path: string;
     createdDate?: number;
@@ -107,28 +97,6 @@ declare global {
   interface SongData extends SavableSongData {
     artworkPaths: ArtworkPaths;
     isBlacklisted: boolean;
-    paletteData?: PaletteData;
-  }
-
-  interface PaletteData extends NodeVibrantPalette {
-    paletteId: string;
-  }
-
-  interface NodeVibrantPalette {
-    DarkMuted?: NodeVibrantPaletteSwatch;
-    DarkVibrant?: NodeVibrantPaletteSwatch;
-    LightMuted?: NodeVibrantPaletteSwatch;
-    LightVibrant?: NodeVibrantPaletteSwatch;
-    Muted?: NodeVibrantPaletteSwatch;
-    Vibrant?: NodeVibrantPaletteSwatch;
-  }
-  interface NodeVibrantPaletteSwatch {
-    hsl: [number, number, number];
-    hex: string;
-    population: number;
-    // rgb: [number, number, number];
-    // bodyTextColor?: string;
-    // titleTextColor?: string;
   }
 
   interface AudioPlayerData {
@@ -144,9 +112,7 @@ declare global {
     artwork?: string | Buffer | Uint8Array;
     artworkPath?: string;
     path: string;
-    isAFavorite: boolean;
     album?: { albumId: string; name: string };
-    paletteData?: PaletteData;
     isKnownSource: boolean;
     isBlacklisted: boolean;
   }
@@ -160,9 +126,7 @@ declare global {
     path: string;
     songId: string;
     addedDate: number;
-    isAFavorite: boolean;
     year?: number;
-    paletteData?: PaletteData;
     isBlacklisted: boolean;
     trackNo?: number;
   }
@@ -175,11 +139,6 @@ declare global {
     start: number;
     end: number;
     total: number;
-  }
-
-  interface ToggleLikeSongReturnValue {
-    likes: string[];
-    dislikes: string[];
   }
 
   // ? Song listening data related types
@@ -216,7 +175,7 @@ declare global {
     listens: number;
   }
 
-  // ? Audio player and lyrics related types
+  // ? Audio player related types
 
   type RepeatTypes = 'false' | 'repeat' | 'repeat-1';
 
@@ -234,118 +193,6 @@ declare global {
   }
 
   type SongSkipReason = 'USER_SKIP' | 'PLAYER_SKIP';
-
-  type AutomaticallySaveLyricsTypes = 'SYNCED' | 'SYNCED_OR_UN_SYNCED' | 'NONE';
-
-  type LyricsTypes = 'ENHANCED_SYNCED' | 'SYNCED' | 'UN_SYNCED' | 'ANY';
-
-  type LyricsRequestTypes = 'ONLINE_ONLY' | 'OFFLINE_ONLY' | 'ANY';
-
-  type LyricsSource = 'IN_SONG_LYRICS' | 'MUSIXMATCH' | string;
-
-  export type SyncedLyricsLineWord = {
-    text: string;
-    start: number;
-    end: number;
-    unparsedText: string;
-  };
-
-  // Represents a single translation of a lyric line in a specific language
-  interface TranslatedLyricLine {
-    lang: string; // Language code of the translation
-    text: string | SyncedLyricsLineWord[]; // Translated text or synced lyrics
-  }
-
-  // Represents a single line of lyrics, either synced or unsynced
-  interface LyricLine {
-    originalText: string | SyncedLyricsLineWord[]; // Original text of the lyric line
-    romanizedText?: string | SyncedLyricsLineWord[]; // Romanized text of the lyric line (optional)
-    translatedTexts: TranslatedLyricLine[]; // Array of translations in different languages
-    //convertedLyrics: string | SyncedLyricsLineWord[]; // Converted lyrics
-    start?: number; // Timing start (for synced lyrics only)
-    end?: number; // Timing end (for synced lyrics only)
-    isEnhancedSynced: boolean; // Indicates if the original text is enhanced synced lyrics
-  }
-
-  // Holds all the lyrics data, whether synced or unsynced
-  interface LyricsData {
-    isSynced: boolean;
-    isRomanized: boolean; // Indicates if the lyrics have been romanized
-    isTranslated: boolean; // Indicates if translations are available
-    // isTranslated: boolean;
-    // isJapanese: boolean;
-    // isChinese: boolean;
-    // isKorean: boolean;
-    // isConvertedToRomaji: boolean;
-    // isConvertedToPinyin: boolean;
-    // isConvertedToRomaja: boolean;
-    isReset: boolean;
-    parsedLyrics: LyricLine[]; // Array of original lyric lines (both synced and unsynced)
-    unparsedLyrics: string;
-    offset?: number;
-    originalLanguage?: string; // Language of the original lyrics (optional)
-    translatedLanguages?: string[]; // Array of language codes of the translated lyrics (optional)
-    copyright?: string;
-  }
-
-  interface SongLyrics {
-    title: string;
-    source: LyricsSource;
-    lyricsType: LyricsTypes;
-    link?: string;
-    lyrics: LyricsData; // original and translated lyrics data
-    isOfflineLyricsAvailable: boolean;
-  }
-
-  interface LyricsRequestTrackInfo {
-    songTitle: string;
-    songArtists?: string[];
-    album?: string;
-    songPath: string;
-    duration: number;
-  }
-
-  // node-id3 synchronisedLyrics types.
-  type UnsynchronisedLyrics =
-    | {
-        language: string;
-        text: string;
-      }
-    | undefined;
-
-  type SynchronisedLyrics =
-    | Array<{
-        /**
-         * 3 letter ISO 639-2 language code, for example: eng
-         * @see {@link https://id3.org/ISO%20639-2 ISO 639-2}
-         */
-        language: string;
-        /**
-         * Absolute time unit:
-         * {@link TagConstants.TimeStampFormat}
-         */
-        timeStampFormat: number;
-        /**
-         * {@link TagConstants.SynchronisedLyrics.ContentType}
-         */
-        contentType: number;
-        /**
-         * Content descriptor
-         */
-        shortText?: string;
-        synchronisedText: Array<{
-          text: string;
-          /**
-           * Absolute time in unit according to `timeStampFormat`.
-           */
-          timeStamp: number;
-        }>;
-      }>
-    | undefined;
-
-  interface LyricsMetadataFromShortText {
-    copyright?: string;
-  }
 
   // ? Song queue related types
 
@@ -366,7 +213,7 @@ declare global {
     songId: string;
   }
 
-  type QueueTypes = 'album' | 'playlist' | 'artist' | 'songs' | 'genre' | 'folder';
+  type QueueTypes = 'album' | 'playlist' | 'artist' | 'songs' | 'folder';
 
   // ? User data related types
 
@@ -376,7 +223,6 @@ declare global {
 
   type UserDataTypes =
     | 'theme'
-    | 'language'
     | 'currentSong.songId'
     | 'currentSong.stoppedPosition'
     | 'volume.value'
@@ -394,20 +240,9 @@ declare global {
     | 'recentSearches'
     | 'preferences.isMiniPlayerAlwaysOnTop'
     | 'preferences.autoLaunchApp'
-    | 'preferences.isMusixmatchLyricsEnabled'
     | 'preferences.hideWindowOnClose'
     | 'preferences.openWindowAsHiddenOnSystemStart'
-    | 'preferences.sendSongScrobblingDataToLastFM'
-    | 'preferences.sendSongFavoritesDataToLastFM'
-    | 'preferences.sendNowPlayingSongDataToLastFM'
-    | 'preferences.saveLyricsInLrcFilesForSupportedSongs'
-    | 'preferences.autoTranslateLyrics'
-    | 'preferences.autoConvertLyrics'
-    | 'preferences.enableDiscordRPC'
     | 'preferences.saveVerboseLogs'
-    | 'customMusixmatchUserToken'
-    | 'customLrcFilesSaveLocation'
-    | 'lastFmSessionData'
     | 'storageMetrics'
     | PageSortTypes;
 
@@ -425,7 +260,6 @@ declare global {
   }
 
   interface UserData {
-    language: LanguageCodes;
     theme: AppThemeData;
     musicFolders: FolderStructure[];
     preferences: {
@@ -433,13 +267,7 @@ declare global {
       openWindowMaximizedOnStart: boolean;
       openWindowAsHiddenOnSystemStart: boolean;
       isMiniPlayerAlwaysOnTop: boolean;
-      isMusixmatchLyricsEnabled: boolean;
       hideWindowOnClose: boolean;
-      sendSongScrobblingDataToLastFM: boolean;
-      sendSongFavoritesDataToLastFM: boolean;
-      sendNowPlayingSongDataToLastFM: boolean;
-      saveLyricsInLrcFilesForSupportedSongs: boolean;
-      enableDiscordRPC: boolean;
       saveVerboseLogs: boolean;
     };
     windowPositions: {
@@ -452,13 +280,8 @@ declare global {
     };
     windowState: WindowState;
     recentSearches: string[];
-    customMusixmatchUserToken?: string;
-    lastFmSessionData?: LastFMSessionData;
     storageMetrics?: StorageMetrics;
-    customLrcFilesSaveLocation?: string;
   }
-
-  type LanguageCodes = NoInfer<keyof typeof resources>;
 
   interface AppThemeData {
     isDarkMode: boolean;
@@ -496,11 +319,9 @@ declare global {
 
   interface Preferences {
     seekbarScrollInterval: number;
-    isSongIndexingEnabled: boolean;
     doNotShowBlacklistSongConfirm: boolean;
     isReducedMotion: boolean;
     doNotVerifyWhenOpeningLinks: boolean;
-    doNotShowHelpPageOnLyricsEditorStartUp: boolean;
     showSongRemainingTime: boolean;
     showArtistArtworkNearSongControls: boolean;
     disableBackgroundArtworks: boolean;
@@ -510,12 +331,8 @@ declare global {
     shuffleArtworkFromSongCovers: boolean;
     removeAnimationsOnBatteryPower: boolean;
     isPredictiveSearchEnabled: boolean;
-    lyricsAutomaticallySaveState: AutomaticallySaveLyricsTypes;
     showTrackNumberAsSongIndex: boolean;
     allowToPreventScreenSleeping: boolean;
-    enableImageBasedDynamicThemes: boolean;
-    autoTranslateLyrics: boolean;
-    autoConvertLyrics: boolean;
   }
 
   interface CurrentSong {
@@ -537,78 +354,9 @@ declare global {
     playbackRate: number;
   }
 
-  type EqualizerBandFilters =
-    | 'thirtyTwoHertzFilter'
-    | 'sixtyFourHertzFilter'
-    | 'hundredTwentyFiveHertzFilter'
-    | 'twoHundredFiftyHertzFilter'
-    | 'fiveHundredHertzFilter'
-    | 'thousandHertzFilter'
-    | 'twoThousandHertzFilter'
-    | 'fourThousandHertzFilter'
-    | 'eightThousandHertzFilter'
-    | 'sixteenThousandHertzFilter';
-
-  type EqualierPresetDropdownOptionValues =
-    | 'custom'
-    | 'flat'
-    | 'acoustic'
-    | 'bassBooster'
-    | 'bassReducer'
-    | 'classical'
-    | 'club'
-    | 'dance'
-    | 'deep'
-    | 'electronic'
-    | 'hipHop'
-    | 'jazz'
-    | 'latin'
-    | 'live'
-    | 'loudness'
-    | 'lounge'
-    | 'metal'
-    | 'piano'
-    | 'pop'
-    | 'reggae'
-    | 'rnb'
-    | 'rock'
-    | 'ska'
-    | 'smallSpeakers'
-    | 'soft'
-    | 'softRock'
-    | 'spokenWord'
-    | 'techno'
-    | 'trebleBooster'
-    | 'trebleReducer'
-    | 'vocalBooster';
-
-  interface Equalizer extends Record<EqualizerBandFilters, number> {
-    thirtyTwoHertzFilter: number;
-    sixtyFourHertzFilter: number;
-    hundredTwentyFiveHertzFilter: number;
-    twoHundredFiftyHertzFilter: number;
-    fiveHundredHertzFilter: number;
-    thousandHertzFilter: number;
-    twoThousandHertzFilter: number;
-    fourThousandHertzFilter: number;
-    eightThousandHertzFilter: number;
-    sixteenThousandHertzFilter: number;
-  }
-
-  type EqualizerPresetsData = {
-    title: EqualierPresetDropdownOptionValues;
-    preset: Equalizer;
-  }[];
-
-  interface EqualizerPresetDropdownOptions
-    extends DropdownOption<EqualierPresetDropdownOptionValues> {
-    preset?: Equalizer;
-  }
-
   interface IgnoredDuplicates {
     artists: string[];
     albums: string[];
-    genres: string[];
   }
 
   interface SortingStates {
@@ -616,13 +364,7 @@ declare global {
     artistsPage?: ArtistSortTypes;
     playlistsPage?: PlaylistSortTypes;
     albumsPage?: AlbumSortTypes;
-    genresPage?: GenreSortTypes;
     musicFoldersPage?: FolderSortTypes;
-  }
-
-  interface LyricsEditorSettings {
-    offset: number;
-    editNextAndCurrentStartAndEndTagsAutomatically: boolean;
   }
 
   interface LocalStorage {
@@ -633,14 +375,12 @@ declare global {
     ignoredSongsWithFeatArtists: string[];
     ignoredDuplicates: IgnoredDuplicates;
     sortingStates: SortingStates;
-    equalizerPreset: Equalizer;
-    lyricsEditorSettings: LyricsEditorSettings;
   }
 
   // ? Playlists related types
 
   interface SavablePlaylist {
-    playlistId: 'Favorites' | 'History' | string;
+    playlistId: string;
     name: string;
     /** song ids of the songs in the playlist */
     songs: string[];
@@ -650,24 +390,6 @@ declare global {
 
   interface Playlist extends SavablePlaylist {
     artworkPaths: ArtworkPaths;
-  }
-
-  // ? Genre related types
-
-  interface SavableGenre {
-    genreId: string;
-    name: string;
-    songs: {
-      title: string;
-      songId: string;
-    }[];
-    artworkName?: string;
-    paletteId?: string;
-  }
-
-  interface Genre extends SavableGenre {
-    artworkPaths: ArtworkPaths;
-    paletteData?: PaletteData;
   }
 
   // ? Albums related types
@@ -704,7 +426,6 @@ declare global {
       albumId: string;
     }[];
     name: string;
-    isAFavorite: boolean;
     artworkName?: string;
     onlineArtworkPaths?: OnlineArtistArtworks;
   }
@@ -713,24 +434,8 @@ declare global {
     artworkPaths: ArtworkPaths;
   }
 
-  interface ArtistInfo extends Artist {
-    artistPalette?: NodeVibrantPalette;
-    artistBio?: string;
-    similarArtists?: SimilarArtistInfo;
-    tags?: Tag[];
-  }
-
-  interface SimilarArtistInfo {
-    availableArtists: SimilarArtist[];
-    unAvailableArtists: SimilarArtist[];
-  }
-
   interface ArtistInfoFromNet {
     artistArtworks?: OnlineArtistArtworks;
-    artistPalette?: PaletteData;
-    artistBio?: string;
-    similarArtists: SimilarArtistInfo;
-    tags: Tag[];
   }
 
   interface OnlineArtistArtworks {
@@ -750,9 +455,7 @@ declare global {
     songDataSize: number;
     artistDataSize: number;
     albumDataSize: number;
-    genreDataSize: number;
     playlistDataSize: number;
-    paletteDataSize: number;
     userDataSize: number;
     librarySize: number;
     totalKnownItemsSize: number;
@@ -770,14 +473,13 @@ declare global {
 
   // ? Search related types
 
-  type SearchFilters = 'All' | 'Artists' | 'Albums' | 'Songs' | 'Playlists' | 'Genres';
+  type SearchFilters = 'All' | 'Artists' | 'Albums' | 'Songs' | 'Playlists';
 
   interface SearchResult {
     songs: SongData[];
     artists: Artist[];
     albums: Album[];
     playlists: Playlist[];
-    genres: Genre[];
     availableResults: string[];
   }
 
@@ -810,15 +512,11 @@ declare global {
     | 'CREATE_TEMP_ARTWORK_FAILED'
     | 'READING_MODIFICATIONS_FAILED'
     | 'FOLDER_MODIFICATIONS_CHECK_FAILED'
-    | 'SONG_EXT_NOT_SUPPORTED_FOR_LYRICS_SAVES'
+    | 'SONG_EXT_NOT_SUPPORTED_FOR_METADATA_UPDATES'
     | 'RESET_FAILED'
     | 'MUSIC_FOLDER_DELETED'
     | 'EMPTY_MUSIC_FOLDER_DELETED'
     | 'OPEN_SONG_IN_EXPLORER_FAILED'
-    | 'LYRICS_FIND_FAILED'
-    | 'LYRICS_TRANSLATION_FAILED'
-    | 'LYRICS_CONVERT_FAILED'
-    | 'RESET_CONVERTED_LYRICS_FAILED'
     | 'METADATA_UPDATE_FAILED'
     | 'DESTINATION_NOT_SELECTED'
     | 'ARTWORK_SAVE_FAILED'
@@ -841,10 +539,6 @@ declare global {
   type MessageCodes =
     | DefaultCodes
     | ErrorCodes
-    | 'SONG_LIKE'
-    | 'SONG_DISLIKE'
-    | 'ARTIST_LIKE'
-    | 'ARTIST_DISLIKE'
     | 'PROMPT_CLOSED_BEFORE_INPUT'
     | 'PARSE_FAILED'
     | 'PARSE_SUCCESSFUL'
@@ -855,11 +549,7 @@ declare global {
     | 'APP_THEME_CHANGE'
     | 'PLAYBACK_FROM_UNKNOWN_SOURCE'
     | 'AUDIO_PARSING_PROCESS_UPDATE'
-    | 'SONG_PALETTE_GENERATING_PROCESS_UPDATE'
-    | 'GENRE_PALETTE_GENERATING_PROCESS_UPDATE'
     | 'SONG_REMOVE_PROCESS_UPDATE'
-    | 'NO_MORE_SONG_PALETTES'
-    | 'NO_MORE_GENRE_PALETTES'
     | 'SONG_BLACKLISTED'
     | 'SONG_WHITELISTED'
     | 'FOLDER_BLACKLISTED'
@@ -867,14 +557,6 @@ declare global {
     | 'PENDING_METADATA_UPDATES_SAVED'
     | 'FOLDER_PARSED_FOR_DIRECTORIES'
     | 'RESET_SUCCESSFUL'
-    | 'LYRICS_SAVE_QUEUED'
-    | 'LYRICS_SAVED_IN_LRC_FILE'
-    | 'PENDING_LYRICS_SAVED'
-    | 'LYRICS_TRANSLATION_SUCCESS'
-    | 'LYRICS_TRANSLATION_TO_SAME_SOURCE_LANGUAGE'
-    | 'LYRICS_CONVERT_SUCCESS'
-    | 'RESET_CONVERTED_LYRICS_SUCCESS'
-    | 'LASTFM_LOGIN_SUCCESS'
     | 'APPDATA_EXPORT_STARTED'
     | 'APPDATA_IMPORT_STARTED'
     | 'APPDATA_EXPORT_SUCCESS'
@@ -985,9 +667,7 @@ declare global {
     | 'sortingStates.songsPage'
     | 'sortingStates.artistsPage'
     | 'sortingStates.playlistsPage'
-    | 'sortingStates.albumsPage'
-    | 'sortingStates.artistsPage'
-    | 'sortingStates.genresPage';
+    | 'sortingStates.albumsPage';
 
   type SongFilterTypes = 'notSelected' | 'blacklistedSongs' | 'whitelistedSongs';
 
@@ -1013,21 +693,11 @@ declare global {
     | 'blacklistedSongs'
     | 'whitelistedSongs';
 
-  type ArtistFilterTypes = 'notSelected' | 'favorites';
-
-  type ArtistSortTypes =
-    | 'aToZ'
-    | 'zToA'
-    | 'noOfSongsAscending'
-    | 'noOfSongsDescending'
-    | 'mostLovedAscending'
-    | 'mostLovedDescending';
+  type ArtistSortTypes = 'aToZ' | 'zToA' | 'noOfSongsAscending' | 'noOfSongsDescending';
 
   type PlaylistSortTypes = 'aToZ' | 'zToA' | 'noOfSongsAscending' | 'noOfSongsDescending';
 
   type AlbumSortTypes = 'aToZ' | 'zToA' | 'noOfSongsAscending' | 'noOfSongsDescending';
-
-  type GenreSortTypes = 'aToZ' | 'zToA' | 'noOfSongsAscending' | 'noOfSongsDescending';
 
   type FolderSortTypes =
     | 'aToZ'
@@ -1039,29 +709,18 @@ declare global {
 
   // ? App pages related types
 
-  type DefaultPages =
-    | 'Songs'
-    | 'Home'
-    | 'Artists'
-    | 'Albums'
-    | 'Playlists'
-    | 'Folders'
-    | 'Search'
-    | 'Genres';
+  type DefaultPages = 'Songs' | 'Artists' | 'Albums' | 'Playlists' | 'Folders' | 'Search';
 
   type PageTitles =
     | DefaultPages
     | 'Settings'
-    | 'Lyrics'
     | 'SongInfo'
     | 'ArtistInfo'
     | 'AlbumInfo'
     | 'PlaylistInfo'
-    | 'GenreInfo'
     | 'MusicFolderInfo'
     | 'CurrentQueue'
     | 'SongTagsEditor'
-    | 'LyricsEditor'
     | 'AllSearchResults';
 
   type PromiseFunctionReturn = Promise<{ success: boolean; message?: string }>;
@@ -1074,16 +733,12 @@ declare global {
     | 'songs/updatedSong'
     | 'songs/deletedSong'
     | 'songs/artworks'
-    | 'songs/palette'
     | 'songs/listeningData'
     | 'songs/listeningData/fullSongListens'
     | 'songs/listeningData/skips'
     | 'songs/listeningData/listens'
     | 'songs/listeningData/inNoOfPlaylists'
-    | 'songs/likes'
-    | 'songs/lyrics'
     | 'artists'
-    | 'artists/likes'
     | 'artists/newArtist'
     | 'artists/updatedArtist'
     | 'artists/deletedArtist'
@@ -1092,23 +747,15 @@ declare global {
     | 'albums/newAlbum'
     | 'albums/updatedAlbum'
     | 'albums/deletedAlbum'
-    | 'genres'
-    | 'genres/newGenre'
-    | 'genres/updatedGenre'
-    | 'genres/deletedGenre'
-    | 'genres/backgroundColor'
     | 'playlists'
     | 'playlists/newPlaylist'
     | 'playlists/updatedPlaylist'
     | 'playlists/deletedPlaylist'
-    | 'playlists/history'
-    | 'playlists/favorites'
     | 'playlists/newSong'
     | 'playlists/deletedSong'
     | 'userData'
     | 'userData/theme'
     | 'userData/currentSong'
-    | 'userData/recentlyPlayedSongs'
     | 'userData/volume'
     | 'userData/queue'
     | 'userData/musicFolder'
@@ -1179,13 +826,9 @@ declare global {
     album?: SongTagsAlbumData;
     trackNumber?: number;
     releasedYear?: number;
-    genres?: { genreId?: string; name: string; artworkPath?: string }[];
     composer?: string;
-    synchronizedLyrics?: string;
-    unsynchronizedLyrics?: string;
     artworkPath?: string;
     duration: number;
-    isLyricsSavePending?: boolean;
     isMetadataSavePending?: boolean;
   }
 
@@ -1243,27 +886,19 @@ declare global {
 
   // ? Song metadata results related types
 
-  export type SongMetadataSource = 'LAST_FM' | 'GENIUS' | 'DEEZER' | 'ITUNES' | 'MUSIXMATCH';
+  export type SongMetadataSource = 'GENIUS' | 'DEEZER' | 'ITUNES';
 
   interface SongMetadataResultFromInternet {
     title: string;
     artists: string[];
     album?: string;
-    genres?: string[];
     duration?: number;
     artworkPaths: string[];
     releasedYear?: number;
     language?: string;
-    lyrics?: string;
     source: SongMetadataSource;
     sourceId: string;
   }
 
-  type ArtAssetKeys =
-    | 'nora_logo'
-    | 'song_artwork'
-    | 'album_artwork'
-    | 'favorites_artwork'
-    | 'genre_artwork'
-    | 'playlist_artwork';
+  type ArtAssetKeys = 'nora_logo' | 'song_artwork' | 'album_artwork' | 'playlist_artwork';
 }

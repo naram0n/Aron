@@ -7,20 +7,16 @@ import logger from '../logger';
 import {
   getAlbumsData,
   getArtistsData,
-  getGenresData,
   getSongsData,
   setAlbumsData,
   setArtistsData,
-  setGenresData,
   setSongsData
 } from '../filesystem';
 import { dataUpdateEvent, sendMessageToRenderer } from '../main';
 import { storeArtworks } from '../other/artworks';
-import { generatePalettes } from '../other/generatePalette';
 import { isSongBlacklisted } from '../utils/isBlacklisted';
 import manageAlbumsOfParsedSong from './manageAlbumsOfParsedSong';
 import manageArtistsOfParsedSong from './manageArtistsOfParsedSong';
-import manageGenresOfParsedSong from './manageGenresOfParsedSong';
 import manageAlbumArtistOfParsedSong from './manageAlbumArtistOfParsedSong';
 // import { timeEnd, timeStart } from './utils/measureTimeUsage';
 
@@ -29,7 +25,6 @@ let pathsQueue: string[] = [];
 export const tryToParseSong = (
   songPath: string,
   reparseToSync = false,
-  generatePalettesAfterParsing = false,
   noRendererMessages = false
 ) => {
   let timeOutId: NodeJS.Timeout;
@@ -45,7 +40,6 @@ export const tryToParseSong = (
       try {
         await parseSong(songPath, reparseToSync, noRendererMessages);
         logger.debug(`song added to the library.`, { songPath });
-        if (generatePalettesAfterParsing) setTimeout(generatePalettes, 1500);
 
         dataUpdateEvent('songs/newSong');
         pathsQueue = pathsQueue.filter((x) => x !== songPath);
@@ -95,9 +89,8 @@ export const parseSong = async (
   const songs = getSongsData();
   const artists = getArtistsData();
   const albums = getAlbumsData();
-  const genres = getGenresData();
 
-  // const start1 = timeEnd(start, 'Time to fetch songs,artists,albums,genres');
+  // const start1 = timeEnd(start, 'Time to fetch songs,artists,albums');
 
   try {
     // const songFileStream = createReadStream(absoluteFilePath);
@@ -141,8 +134,6 @@ export const parseSong = async (
 
       // const start4 = timeEnd(start3, 'Time to generate random id');
 
-      // const coverBuffer = await generateCoverBuffer(metadata.common.picture);
-
       const songArtworkPaths = await storeArtworks(
         songId,
         'songs',
@@ -151,13 +142,6 @@ export const parseSong = async (
 
       // const start6 = timeEnd(start4, 'Time to generate store artwork');
 
-      // const palette = await generatePalette(coverBuffer, false);
-
-      // const start7 = timeEnd(start6, 'Time to generate palette');
-
-      // if (metadata.common.lyrics)
-      //   consolelogger.debug(metadata.common.title, metadata.common.lyrics);
-
       const songInfo: SavableSongData = {
         songId,
         title: songTitle,
@@ -165,9 +149,7 @@ export const parseSong = async (
         albumArtists: getArtistNamesFromSong(metadata.common.albumartist),
         duration: getSongDurationFromSong(metadata.format.duration),
         album: getAlbumInfoFromSong(metadata.common.album),
-        genres: getGenreInfoFromSong(metadata.common.genre),
         year: metadata.common?.year,
-        isAFavorite: false,
         isArtworkAvailable: !songArtworkPaths.isDefaultArtwork,
         path: absoluteFilePath,
         sampleRate: metadata.format.sampleRate,
@@ -244,35 +226,16 @@ export const parseSong = async (
       //   'Time to update artist data in songInfo object'
       // );
 
-      const { updatedGenres, relevantGenres, newGenres } = manageGenresOfParsedSong(
-        genres,
-        songInfo,
-        songArtworkPaths
-      );
-
-      // const start13 = timeEnd(start12, 'Time to manage genres');
-
-      songInfo.genres = relevantGenres.map((genre) => {
-        return { name: genre.name, genreId: genre.genreId };
-      });
-
-      // const start14 = timeEnd(
-      //   start13,
-      //   'Time to update genre data in songInfo object'
-      // );
-
       songs.push(songInfo);
       logger.debug(`Song parsing completed successfully.`, {
         songId,
         title: songTitle,
         artistCount: updatedArtists.length,
-        albumCount: updatedAlbums.length,
-        genreCount: updatedGenres.length
+        albumCount: updatedAlbums.length
       });
       setSongsData(songs);
       setArtistsData(updatedArtists);
       setAlbumsData(updatedAlbums);
-      setGenresData(updatedGenres);
       dataUpdateEvent('songs/newSong', [songId]);
 
       parseQueue = parseQueue.filter((dir) => dir !== absoluteFilePath);
@@ -293,17 +256,6 @@ export const parseSong = async (
         );
       if (newAlbum) dataUpdateEvent('albums/newAlbum', [newAlbum.albumId]);
       if (relevantAlbum) dataUpdateEvent('albums', [relevantAlbum.albumId]);
-      if (newGenres.length > 0)
-        dataUpdateEvent(
-          'genres/newGenre',
-          newGenres.map((x) => x.genreId)
-        );
-      if (relevantGenres.length > 0)
-        dataUpdateEvent(
-          'genres',
-          relevantGenres.map((x) => x.genreId)
-        );
-
       if (!noRendererMessages)
         sendMessageToRenderer({
           messageCode: 'PARSE_SUCCESSFUL',
@@ -362,11 +314,5 @@ export const getSongDurationFromSong = (duration?: number) => {
 
 export const getAlbumInfoFromSong = (album?: string) => {
   if (album) return { name: album, albumId: '' };
-  return undefined;
-};
-
-export const getGenreInfoFromSong = (genres?: string[]) => {
-  if (Array.isArray(genres) && genres.length > 0)
-    return genres.map((genre) => ({ name: genre, genreId: '' }));
   return undefined;
 };

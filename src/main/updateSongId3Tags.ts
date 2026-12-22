@@ -8,14 +8,9 @@ import {
   DEFAULT_FILE_URL,
   getAlbumsData,
   getArtistsData,
-  getGenresData,
-  getPaletteData,
   getSongsData,
-  getUserData,
   setAlbumsData,
   setArtistsData,
-  setGenresData,
-  setPaletteData,
   setSongsData
 } from './filesystem';
 import {
@@ -32,16 +27,11 @@ import {
 } from './main';
 import { generateRandomId } from './utils/randomId';
 import { createTempArtwork, removeArtwork, storeArtworks } from './other/artworks';
-import generatePalette from './other/generatePalette';
-import { parseLyricsFromID3Format, updateCachedLyrics } from './core/getSongLyrics';
-import parseLyrics from '../common/parseLyrics';
-import convertParsedLyricsToNodeID3Format from './core/convertParsedLyricsToNodeID3Format';
 import sendSongID3Tags from './core/sendSongId3Tags';
 import { isSongBlacklisted } from './utils/isBlacklisted';
 import isPathAWebURL from './utils/isPathAWebUrl';
 
 import { appPreferences } from '../../package.json';
-import saveLyricsToLRCFile from './core/saveLyricsToLrcFile';
 import logger from './logger';
 
 const { metadataEditingSupportedExtensions } = appPreferences;
@@ -58,10 +48,6 @@ const pendingMetadataUpdates = new Map<string, PendingMetadataUpdates>();
 export const isMetadataUpdatesPending = (songPath: string) => pendingMetadataUpdates.has(songPath);
 
 export const savePendingMetadataUpdates = (currentSongPath = '', forceSave = false) => {
-  const userData = getUserData();
-  const pathExt = path.extname(currentSongPath).replace(/\W/, '');
-  const isASupportedFormat = metadataEditingSupportedExtensions.includes(pathExt);
-
   if (pendingMetadataUpdates.size === 0) return logger.debug('No pending metadata updates found.');
 
   logger.debug(`Started saving pending metadata updates.`, {
@@ -77,22 +63,6 @@ export const savePendingMetadataUpdates = (currentSongPath = '', forceSave = fal
       try {
         NodeID3.update(pendingMetadata.tags, songPath);
 
-        if (!isASupportedFormat || userData.preferences.saveLyricsInLrcFilesForSupportedSongs) {
-          const { title = '', synchronisedLyrics, unsynchronisedLyrics } = pendingMetadata.tags;
-
-          const lyrics = parseLyricsFromID3Format(synchronisedLyrics, unsynchronisedLyrics);
-
-          if (lyrics) {
-            saveLyricsToLRCFile(songPath, {
-              title,
-              source: 'IN_SONG_LYRICS',
-              isOfflineLyricsAvailable: true,
-              lyricsType: synchronisedLyrics ? 'SYNCED' : 'UN_SYNCED',
-              lyrics
-            });
-          }
-        }
-
         logger.info(
           `Successfully saved pending metadata updates of '${pendingMetadata.tags.title}'.`,
           { songPath }
@@ -105,7 +75,6 @@ export const savePendingMetadataUpdates = (currentSongPath = '', forceSave = fal
         dataUpdateEvent('songs/updatedSong');
         dataUpdateEvent('artists');
         dataUpdateEvent('albums');
-        dataUpdateEvent('genres');
         pendingMetadataUpdates.delete(songPath);
       } catch (error) {
         logger.error(`Failed to save pending metadata update of a song. `, { error, songPath });
@@ -275,8 +244,7 @@ const manageArtistDataUpdates = (
         songs: [{ songId: prevSongData.songId, title: prevSongData.title }],
         artworkName: songArtworkPaths.isDefaultArtwork
           ? undefined
-          : path.basename(songArtworkPaths.artworkPath),
-        isAFavorite: false
+          : path.basename(songArtworkPaths.artworkPath)
       };
       prevSongData?.artists.push({
         artistId: newArtist.artistId,
@@ -336,102 +304,6 @@ const manageArtistDataUpdates = (
     unlinkedArtists,
     linkedArtists,
     newlyLinkedArtists
-  };
-};
-
-const manageGenreDataUpdates = (
-  genres: SavableGenre[],
-  prevSongData: SavableSongData,
-  newSongData: SongTags,
-  songArtworkPaths: ArtworkPaths
-) => {
-  const { songId } = prevSongData;
-  // these genres should be created as new genres.
-  const genresWithoutIds = Array.isArray(newSongData.genres)
-    ? newSongData.genres.filter((genre) => typeof genre.genreId !== 'string')
-    : [];
-  // these genres are available in the library but may not be in the initial song data.
-  const genresWithIds = Array.isArray(newSongData.genres)
-    ? newSongData.genres.filter((genre) => typeof genre.genreId === 'string')
-    : [];
-  //  these genres are available in the library and recently unlinked from the song.
-  const unlinkedGenres =
-    genresWithIds.length > 0 && Array.isArray(prevSongData.genres)
-      ? prevSongData.genres.filter((a) => !genresWithIds?.some((b) => a.genreId === b.genreId))
-      : [];
-  // these Genres are available in the library and already linked to the song.
-  const linkedGenres =
-    genresWithIds.length > 0 && Array.isArray(prevSongData.genres)
-      ? genresWithIds.filter((a) => prevSongData.genres?.some((b) => a.genreId === b.genreId))
-      : [];
-  //  these Genres are available in the library and recently linked to the song.
-  const newlyLinkedGenres =
-    genresWithIds.length > 0 && Array.isArray(prevSongData.genres)
-      ? genresWithIds.filter((a) => !prevSongData.genres?.some((b) => a.genreId === b.genreId))
-      : [];
-
-  prevSongData.genres = [];
-  if (genresWithoutIds.length > 0) {
-    for (let int = 0; int < genresWithoutIds.length; int += 1) {
-      const genreData = genresWithoutIds[int];
-      const newGenre: SavableGenre = {
-        genreId: generateRandomId(),
-        name: genreData.name,
-        songs: [{ title: prevSongData.title, songId }],
-        artworkName: path.basename(songArtworkPaths.artworkPath),
-        paletteId: prevSongData.paletteId
-      };
-      prevSongData.genres.push({
-        genreId: newGenre.genreId,
-        name: newGenre.name
-      });
-      genres.push(newGenre);
-    }
-  }
-  if (unlinkedGenres.length > 0) {
-    for (let i = 0; i < genres.length; i += 1) {
-      if (unlinkedGenres.some((unlinkedGenre) => unlinkedGenre.genreId === genres[i].genreId)) {
-        if (genres[i].songs.length === 1 && genres[i].songs[0].songId === songId) {
-          logger.debug(
-            `'${genres[i].name}' got removed because user removed the only link it has with a song.`,
-            { genreId: genres[i].genreId }
-          );
-          genres.splice(i, 1);
-        } else {
-          genres[i].songs = genres[i].songs.filter((s) => s.songId !== songId);
-        }
-      }
-    }
-  }
-  if (linkedGenres.length > 0 || newlyLinkedGenres.length > 0) {
-    if (newlyLinkedGenres.length > 0) {
-      for (let p = 0; p < genres.length; p += 1) {
-        for (let q = 0; q < newlyLinkedGenres.length; q += 1) {
-          if (genres[p].genreId === newlyLinkedGenres[q].genreId) {
-            genres[p].songs.push({ title: prevSongData.title, songId });
-          }
-        }
-      }
-    }
-    const availGenres = linkedGenres.concat(newlyLinkedGenres);
-    prevSongData.genres.push(
-      ...availGenres.map((genre) => {
-        if (genre.genreId === undefined)
-          logger.warn(`Genre without an id found.`, { genreName: genre.name });
-        return { genreId: genre.genreId as string, name: genre.name };
-      })
-    );
-  }
-
-  const updatedGenres = genres.filter((genre) => genre.songs.length > 0);
-  return {
-    updatedGenres,
-    updatedSongData: prevSongData,
-    genresWithIds,
-    genresWithoutIds,
-    newlyLinkedGenres,
-    linkedGenres,
-    unlinkedGenres
   };
 };
 
@@ -544,22 +416,10 @@ const manageArtworkUpdates = async (prevSongData: SavableSongData, newSongData: 
       });
     }
     if (artworkBuffer) {
-      const palettes = getPaletteData();
-      const updatedPalettes =
-        prevSongData.paletteId === 'DEFAULT_PALETTE'
-          ? palettes
-          : palettes.filter((palette) => palette.paletteId !== prevSongData.paletteId);
-      const palette = await generatePalette(artworkBuffer);
-
       const artworkPaths = await storeArtworks(songId, 'songs', artworkBuffer);
       if (artworkPaths) {
         prevSongData.isArtworkAvailable = !artworkPaths.isDefaultArtwork;
       }
-
-      prevSongData.paletteId = palette?.paletteId;
-
-      if (palette) updatedPalettes.push(palette);
-      setPaletteData(updatedPalettes);
     }
   }
   return {
@@ -607,55 +467,6 @@ const manageArtworkUpdatesOfSongsFromUnknownSource = async (
   return { artworkPath: undefined };
 };
 
-const manageLyricsUpdates = (
-  tags: SongTags,
-  prevTags: NodeID3.Tags,
-  prevSongData?: SavableSongData
-) => {
-  const parsedSyncedLyrics = tags.synchronizedLyrics
-    ? parseLyrics(tags.synchronizedLyrics)
-    : undefined;
-  const parsedUnsyncedLyrics = tags.unsynchronizedLyrics
-    ? parseLyrics(tags.unsynchronizedLyrics)
-    : undefined;
-
-  const unsynchronisedLyrics = parsedUnsyncedLyrics
-    ? { language: 'ENG', text: parsedUnsyncedLyrics.unparsedLyrics }
-    : undefined;
-
-  const synchronisedLyrics = convertParsedLyricsToNodeID3Format(
-    parsedSyncedLyrics,
-    prevTags.synchronisedLyrics
-  );
-
-  if (parsedSyncedLyrics || parsedUnsyncedLyrics) {
-    updateCachedLyrics((cachedLyrics) => {
-      if (cachedLyrics) {
-        const { title } = cachedLyrics;
-        if (title === tags.title || title === prevSongData?.title) {
-          const lyrics = (parsedSyncedLyrics || parsedUnsyncedLyrics) as LyricsData;
-          const { isSynced } = lyrics;
-          const lyricsType: LyricsTypes = isSynced ? 'SYNCED' : 'ANY';
-
-          cachedLyrics.lyrics = lyrics;
-          cachedLyrics.lyricsType = lyricsType;
-          cachedLyrics.lyrics.copyright = lyrics.copyright;
-          cachedLyrics.source = 'IN_SONG_LYRICS';
-          cachedLyrics.isOfflineLyricsAvailable = true;
-
-          return cachedLyrics;
-        }
-      }
-      return undefined;
-    });
-  }
-
-  return {
-    unsynchronisedLyrics,
-    synchronisedLyrics
-  };
-};
-
 const updateSongId3TagsOfUnknownSource = async (
   songPath: string,
   newSongTags: SongTags,
@@ -666,11 +477,11 @@ const updateSongId3TagsOfUnknownSource = async (
 
   if (!isASupporedFormat) {
     logger.warn(
-      `Lyrics cannot be saved because current song extension (${pathExt}) is not supported for modifying metadata.`,
+      `Metadata cannot be saved because current song extension (${pathExt}) is not supported for modifying metadata.`,
       { songPath }
     );
     return sendMessageToRenderer({
-      messageCode: 'SONG_EXT_NOT_SUPPORTED_FOR_LYRICS_SAVES',
+      messageCode: 'SONG_EXT_NOT_SUPPORTED_FOR_METADATA_UPDATES',
       data: { ext: pathExt }
     });
   }
@@ -682,7 +493,6 @@ const updateSongId3TagsOfUnknownSource = async (
       const songPathWithoutDefaultUrl = removeDefaultAppProtocolFromFilePath(songPath);
 
       const oldSongTags = await sendSongID3Tags(songPath, false);
-      const oldNodeID3Tags = await NodeID3.Promise.read(songPathWithoutDefaultUrl);
 
       // ?  /////////// ARTWORK DATA FOR SONGS FROM UNKNOWN SOURCES /////////////////
 
@@ -694,23 +504,14 @@ const updateSongId3TagsOfUnknownSource = async (
 
       updateSongsOutsideLibraryData(songOutsideLibraryData.songId, songOutsideLibraryData);
 
-      // ?  /////////// LYRICS DATA FOR SONGS FROM UNKNOWN SOURCES /////////////////
-      const { synchronisedLyrics, unsynchronisedLyrics } = manageLyricsUpdates(
-        newSongTags,
-        oldNodeID3Tags
-      );
-
       const id3Tags: NodeID3.Tags = {
         title: newSongTags.title,
         artist: newSongTags.artists?.map((artist) => artist.name).join(', '),
         album: newSongTags.album?.title,
-        genre: newSongTags.genres?.map((genre) => genre.name).join(', '),
         composer: newSongTags.composer,
         trackNumber: newSongTags.trackNumber?.toString(),
         year: newSongTags.releasedYear ? `${newSongTags.releasedYear}` : undefined,
-        image: artworkPath ? removeDefaultAppProtocolFromFilePath(artworkPath) : undefined,
-        synchronisedLyrics: synchronisedLyrics || [],
-        unsynchronisedLyrics
+        image: artworkPath ? removeDefaultAppProtocolFromFilePath(artworkPath) : undefined
       };
 
       // Kept to be saved later
@@ -738,7 +539,6 @@ const updateSongId3TagsOfUnknownSource = async (
           artwork: artworkBuffer ? Buffer.from(artworkBuffer).toString('base64') : undefined,
           artworkPath: artworkPath ? path.join(DEFAULT_FILE_URL, artworkPath) : undefined,
           duration: newSongTags.duration,
-          isAFavorite: false,
           path: songOutsideLibraryData.path,
           isKnownSource: false,
           isBlacklisted: isSongBlacklisted(
@@ -763,7 +563,6 @@ const updateSongId3Tags = async (
   const songs = getSongsData();
   let artists = getArtistsData();
   let albums = getAlbumsData();
-  let genres = getGenresData();
 
   const result: UpdateSongDataResult = { success: false };
 
@@ -791,7 +590,6 @@ const updateSongId3Tags = async (
         try {
           logger.debug(`Started the song data updating procees of the song '${songId}'`);
           let song = songs[x];
-          const prevTags = await NodeID3.Promise.read(song.path);
 
           // / / / / / SONG TITLE / / / / / / /
           song.title = tags.title;
@@ -813,36 +611,21 @@ const updateSongId3Tags = async (
           albums = updatedAlbumData.updatedAlbums;
           song = updatedAlbumData.updatedSongData;
 
-          // / / / / / / / SONG GENRES / / / / / / /
-
-          const updatedGenreData = manageGenreDataUpdates(genres, song, tags, songPrevArtworkPaths);
-          genres = updatedGenreData.updatedGenres;
-          song = updatedGenreData.updatedSongData;
-
           // / / / / / / / SONG TRACK NUMBER / / / / / / /
           song.trackNo = tags.trackNumber;
-
-          // / / / / / / / SONG LYRICS / / / / / / /
-          const { synchronisedLyrics, unsynchronisedLyrics } = manageLyricsUpdates(
-            tags,
-            prevTags,
-            song
-          );
 
           // / / / / / SONG FILE UPDATE PROCESS AND UPDATE FINALIZATION / / / / / /
           const artworkPaths = getSongArtworkPath(song.songId, song.isArtworkAvailable, true);
 
+          // Frames left out here, such as genre and lyrics, are kept as they are in the file.
           const id3Tags: NodeID3.Tags = {
             title: tags.title,
             artist: tags.artists?.map((artist) => artist.name).join(', '),
             album: tags.album?.title,
-            genre: tags.genres?.map((genre) => genre.name).join(', '),
             composer: tags.composer,
             trackNumber: tags.trackNumber?.toString(),
             year: tags.releasedYear ? `${tags.releasedYear}` : undefined,
-            image: await parseImgDataForNodeID3(artworkPaths, artworkBuffer),
-            unsynchronisedLyrics,
-            synchronisedLyrics: synchronisedLyrics || []
+            image: await parseImgDataForNodeID3(artworkPaths, artworkBuffer)
           };
 
           // Kept to be saved later
@@ -861,13 +644,11 @@ const updateSongId3Tags = async (
           setSongsData(songs);
           setArtistsData(artists);
           setAlbumsData(albums);
-          setGenresData(genres);
 
           dataUpdateEvent('songs/artworks', [songId]);
           dataUpdateEvent('songs/updatedSong', [songId]);
           dataUpdateEvent('artists');
           dataUpdateEvent('albums');
-          dataUpdateEvent('genres');
 
           result.success = true;
 
@@ -889,7 +670,6 @@ const updateSongId3Tags = async (
               artwork: artworkBuffer ? Buffer.from(artworkBuffer).toString('base64') : undefined,
               artworkPath: artworkPaths.artworkPath,
               duration: song.duration,
-              isAFavorite: song.isAFavorite,
               isBlacklisted: isSongBlacklisted(song.songId, song.path),
               path: song.path,
               isKnownSource: true

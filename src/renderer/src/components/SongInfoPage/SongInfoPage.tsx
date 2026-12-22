@@ -14,7 +14,6 @@ import ListeningActivityBarGraph from './ListeningActivityBarGraph';
 import SongStat from './SongStat';
 import SongsWithFeaturingArtistsSuggestion from './SongsWithFeaturingArtistSuggestion';
 import SongAdditionalInfoContainer from './SongAdditionalInfoContainer';
-import SimilarTracksContainer from './SimilarTracksContainer';
 import { useStore } from '@tanstack/react-store';
 import { store } from '@renderer/store';
 
@@ -97,8 +96,7 @@ const SongInfoPage = () => {
             event.dataType === 'songs/listeningData/fullSongListens' ||
             event.dataType === 'songs/listeningData/inNoOfPlaylists' ||
             event.dataType === 'songs/listeningData/listens' ||
-            event.dataType === 'songs/listeningData/skips' ||
-            event.dataType === 'songs/likes'
+            event.dataType === 'songs/listeningData/skips'
           )
             fetchSongInfo();
         }
@@ -315,21 +313,6 @@ const SongInfoPage = () => {
                   title={t('songInfoPage.listensThisYear')}
                   value={valueRounder(thisYearListens)}
                 />
-                <SongStat
-                  key={3}
-                  title={t(`songInfoPage.${songInfo.isAFavorite ? 'lovedSong' : 'unlovedSong'}`)}
-                  value={
-                    <span
-                      className={`${
-                        songInfo.isAFavorite
-                          ? 'material-icons-round'
-                          : 'material-icons-round-outlined'
-                      } icon ${songInfo.isAFavorite && 'liked'} text-[3.5rem] font-semibold`}
-                    >
-                      favorite
-                    </span>
-                  }
-                />
                 <SongStat key={4} title={t('songInfoPage.totalSongSkips')} value={totalSongSkips} />
                 <SongStat
                   key={5}
@@ -363,9 +346,6 @@ const SongInfoPage = () => {
             </div>
           )}
           <SongAdditionalInfoContainer songInfo={songInfo} songDurationStr={songDuration} />
-          {(currentlyActivePage.data?.songId as string) && (
-            <SimilarTracksContainer songId={currentlyActivePage.data?.songId as string} />
-          )}
         </SecondaryContainer>
       </>
     </MainContainer>

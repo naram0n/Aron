@@ -27,14 +27,13 @@ import { useStore } from '@tanstack/react-store';
 
 const ReleaseNotesPrompt = lazy(() => import('../../ReleaseNotesPrompt/ReleaseNotesPrompt'));
 const ResetAppConfirmationPrompt = lazy(() => import('../ResetAppConfirmationPrompt'));
-const SensitiveActionConfirmPrompt = lazy(() => import('../../SensitiveActionConfirmPrompt'));
 const AppShortcutsPrompt = lazy(() => import('../AppShortcutsPrompt'));
 const ClearLocalStoragePrompt = lazy(() => import('../ClearLocalStoragePrompt'));
 const OpenLinkConfirmPrompt = lazy(() => import('../../OpenLinkConfirmPrompt'));
 
 const AboutSettings = () => {
   const isDarkMode = useStore(store, (state) => state.isDarkMode);
-  const { changePromptMenuData, addNewNotifications } = useContext(AppUpdateContext);
+  const { changePromptMenuData } = useContext(AppUpdateContext);
   const { t } = useTranslation();
 
   const currentVersionReleasedDate = useMemo(() => {
@@ -269,12 +268,6 @@ const AboutSettings = () => {
             clickHandler={() => window.api.audioLibraryControls.resyncSongsLibrary()}
           />
           <Button
-            label={t('settingsPage.generatePalettes')}
-            iconName="temp_preferences_custom"
-            className="mb-4"
-            clickHandler={() => window.api.audioLibraryControls.generatePalettes()}
-          />
-          <Button
             label={t('settingsPage.appShortcuts')}
             iconName="trail_length_short"
             className="mb-4"
@@ -302,41 +295,6 @@ const AboutSettings = () => {
             clickHandler={() =>
               changePromptMenuData(true, <ClearLocalStoragePrompt />, 'confirm-app-reset')
             }
-          />
-
-          <Button
-            label={t('settingsPage.clearHistory')}
-            iconName="clear"
-            className="mb-4"
-            clickHandler={() => {
-              changePromptMenuData(
-                true,
-                <SensitiveActionConfirmPrompt
-                  title={t('settingsPage.confirmSongHistoryDeletion')}
-                  content={<div>{t('settingsPage.songHistoryDeletionDisclaimer')}</div>}
-                  confirmButton={{
-                    label: t('settingsPage.clearHistory'),
-                    clickHandler: () => {
-                      window.api.audioLibraryControls
-                        .clearSongHistory()
-                        .then((res) => {
-                          if (res.success) {
-                            addNewNotifications([
-                              {
-                                id: 'songHistoryCleared',
-                                duration: 5000,
-                                content: <span>{t('settingsPage.songHistoryDeletionSuccess')}</span>
-                              }
-                            ]);
-                          }
-                          return changePromptMenuData(false);
-                        })
-                        .catch((err) => console.error(err));
-                    }
-                  }}
-                />
-              );
-            }}
           />
 
           <Button

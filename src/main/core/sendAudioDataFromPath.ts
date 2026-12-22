@@ -61,7 +61,6 @@ const sendAudioDataFromPath = async (songPath: string): Promise<AudioPlayerData>
             artworkPath: tempArtworkPath,
             path: path.join(DEFAULT_FILE_URL, songPath),
             songId: generateRandomId(),
-            isAFavorite: false,
             isKnownSource: false,
             isBlacklisted: false
           };

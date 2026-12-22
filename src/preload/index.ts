@@ -1,8 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
 // const { contextBridge, ipcRenderer } = require('electron');
-import type { LastFMTrackInfoApi } from '../types/last_fm_api';
-import type { SimilarTracksOutput } from '../types/last_fm_similar_tracks_api';
-import type { LastFMAlbumInfo } from '../types/last_fm_album_info_api';
 
 const properties = {
   isInDevelopment: process.env.NODE_ENV === 'development' || process.env.DEBUG_PROD === 'true',
@@ -41,15 +38,6 @@ const playerControls = {
   skipBackwardToPreviousSong: (callback: (e: unknown) => void) =>
     ipcRenderer.on('app/player/skipBackward', callback),
   sendSongPosition: (position: number): void => ipcRenderer.send('app/getSongPosition', position),
-  setDiscordRpcActivity: (options: unknown): void =>
-    ipcRenderer.send('app/setDiscordRpcActivity', options),
-
-  toggleLikeSongs: (
-    songIds: string[],
-    isLikeSong?: boolean
-  ): Promise<ToggleLikeSongReturnValue | undefined> =>
-    ipcRenderer.invoke('app/toggleLikeSongs', songIds, isLikeSong),
-
   removeTogglePlaybackStateEvent: (callback: (e: unknown) => void) =>
     ipcRenderer.removeListener('app/player/toggleSongPlaybackState', callback),
   removeSkipBackwardToPreviousSongEvent: (callback: (e: unknown) => void) =>
@@ -105,15 +93,7 @@ const audioLibraryControls = {
     absoluteFilePaths: string[],
     isPermanentDelete: boolean
   ): PromiseFunctionReturn =>
-    ipcRenderer.invoke('app/deleteSongsFromSystem', absoluteFilePaths, isPermanentDelete),
-  generatePalettes: (): Promise<void> => ipcRenderer.invoke('app/generatePalettes'),
-  clearSongHistory: (): PromiseFunctionReturn => ipcRenderer.invoke('app/clearSongHistory'),
-  scrobbleSong: (songId: string, startTimeInSecs: number): Promise<void> =>
-    ipcRenderer.invoke('app/scrobbleSong', songId, startTimeInSecs),
-  sendNowPlayingSongDataToLastFM: (songId: string): Promise<void> =>
-    ipcRenderer.invoke('app/sendNowPlayingSongDataToLastFM', songId),
-  getSimilarTracksForASong: (songId: string): Promise<SimilarTracksOutput> =>
-    ipcRenderer.invoke('app/getSimilarTracksForASong', songId)
+    ipcRenderer.invoke('app/deleteSongsFromSystem', absoluteFilePaths, isPermanentDelete)
 };
 
 const suggestions = {
@@ -194,39 +174,6 @@ const search = {
     ipcRenderer.invoke('app/clearSearchHistory', searchText)
 };
 
-// $ SONG LYRICS
-const lyrics = {
-  getSongLyrics: (
-    songInfo: LyricsRequestTrackInfo,
-    lyricsType?: LyricsTypes,
-    lyricsRequestType?: LyricsRequestTypes,
-    saveLyricsAutomatically?: AutomaticallySaveLyricsTypes
-  ): Promise<SongLyrics | undefined> =>
-    ipcRenderer.invoke(
-      'app/getSongLyrics',
-      songInfo,
-      lyricsType,
-      lyricsRequestType,
-      saveLyricsAutomatically
-    ),
-
-  getTranslatedLyrics: (languageCode: LanguageCodes): Promise<SongLyrics | undefined> =>
-    ipcRenderer.invoke('app/getTranslatedLyrics', languageCode),
-
-  romanizeLyrics: (): Promise<SongLyrics | undefined> => ipcRenderer.invoke('app/romanizeLyrics'),
-
-  convertLyricsToPinyin: (): Promise<SongLyrics | undefined> =>
-    ipcRenderer.invoke('app/convertLyricsToPinyin'),
-
-  convertLyricsToRomaja: (): Promise<SongLyrics | undefined> =>
-    ipcRenderer.invoke('app/convertLyricsToRomaja'),
-
-  resetLyrics: (): Promise<SongLyrics> => ipcRenderer.invoke('app/resetLyrics'),
-
-  saveLyricsToSong: (songPath: string, text: SongLyrics) =>
-    ipcRenderer.invoke('app/saveLyricsToSong', songPath, text)
-};
-
 // $ APP MESSAGES
 const messages = {
   getMessageFromMain: (
@@ -278,12 +225,7 @@ const songDataFromInternet = {
     songTitle: string,
     songArtists: string[]
   ): Promise<SongMetadataResultFromInternet[]> =>
-    ipcRenderer.invoke('app/fetchSongMetadataFromInternet', songTitle, songArtists),
-  fetchSongInfoFromNet: (
-    songTitle: string,
-    songArtists: string[]
-  ): Promise<LastFMTrackInfoApi | undefined> =>
-    ipcRenderer.invoke('app/fetchSongInfoFromNet', songTitle, songArtists)
+    ipcRenderer.invoke('app/fetchSongMetadataFromInternet', songTitle, songArtists)
 };
 
 // $ APP USER DATA
@@ -322,41 +264,23 @@ const artistsData = {
   getArtistData: (
     artistIdsOrNames?: string[],
     sortType?: ArtistSortTypes,
-    filterType?: ArtistFilterTypes,
     limit?: number
   ): Promise<Artist[]> =>
-    ipcRenderer.invoke('app/getArtistData', artistIdsOrNames, sortType, filterType, limit),
-  toggleLikeArtists: (
-    artistIds: string[],
-    likeArtist?: boolean
-  ): Promise<ToggleLikeSongReturnValue | undefined> =>
-    ipcRenderer.invoke('app/toggleLikeArtists', artistIds, likeArtist),
+    ipcRenderer.invoke('app/getArtistData', artistIdsOrNames, sortType, limit),
   getArtistArtworks: (artistId: string): Promise<ArtistInfoFromNet | undefined> =>
     ipcRenderer.invoke('app/getArtistArtworks', artistId)
-};
-
-// $ GENRES DATA
-const genresData = {
-  getGenresData: (genreNamesOrIds?: string[], sortType?: GenreSortTypes): Promise<Genre[]> =>
-    ipcRenderer.invoke('app/getGenresData', genreNamesOrIds, sortType)
 };
 
 // $ ALBUMS DATA
 const albumsData = {
   getAlbumData: (albumTitlesOrIds?: string[], sortType?: AlbumSortTypes): Promise<Album[]> =>
-    ipcRenderer.invoke('app/getAlbumData', albumTitlesOrIds, sortType),
-  getAlbumInfoFromLastFM: (albumId: string): Promise<LastFMAlbumInfo | undefined> =>
-    ipcRenderer.invoke('app/getAlbumInfoFromLastFM', albumId)
+    ipcRenderer.invoke('app/getAlbumData', albumTitlesOrIds, sortType)
 };
 
 // $ PLAYLIST DATA AND CONTROLS
 const playlistsData = {
-  getPlaylistData: (
-    playlistIds?: string[],
-    sortType?: PlaylistSortTypes,
-    onlyMutablePlaylists?: boolean
-  ): Promise<Playlist[]> =>
-    ipcRenderer.invoke('app/getPlaylistData', playlistIds, sortType, onlyMutablePlaylists),
+  getPlaylistData: (playlistIds?: string[], sortType?: PlaylistSortTypes): Promise<Playlist[]> =>
+    ipcRenderer.invoke('app/getPlaylistData', playlistIds, sortType),
   addNewPlaylist: (
     playlistName: string,
     songIds?: string[],
@@ -412,7 +336,6 @@ const miniPlayer = {
 
 // $ APP SETTINGS HELPER FUNCTIONS
 const settingsHelpers = {
-  getAppLanguage: (lang: LanguageCodes): void => ipcRenderer.send('app/getAppLanguage', lang),
   openInBrowser: (url: string): void => ipcRenderer.send('app/openInBrowser', url),
   toggleAutoLaunch: (autoLaunchState: boolean): Promise<void> =>
     ipcRenderer.invoke('app/toggleAutoLaunch', autoLaunchState),
@@ -422,8 +345,6 @@ const settingsHelpers = {
   exportAppData: (localStorageData: string): Promise<void> =>
     ipcRenderer.invoke('app/exportAppData', localStorageData),
   importAppData: (): Promise<void | LocalStorage> => ipcRenderer.invoke('app/importAppData'),
-  compareEncryptedData: (): Promise<boolean> => ipcRenderer.invoke('app/compareEncryptedData'),
-  loginToLastFmInBrowser: () => ipcRenderer.send('app/loginToLastFmInBrowser'),
   getFolderLocation: (): Promise<string> => ipcRenderer.invoke('app/getFolderLocation')
 };
 
@@ -476,7 +397,6 @@ export const api = {
   battery,
   fullscreen,
   search,
-  lyrics,
   messages,
   dataUpdates,
   songUpdates,
@@ -485,7 +405,6 @@ export const api = {
   storageData,
   folderData,
   artistsData,
-  genresData,
   albumsData,
   playlistsData,
   log,

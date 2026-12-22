@@ -19,16 +19,11 @@ import {
 } from './main';
 import getArtworksForMultipleArtworksCover from './core/getArtworksForMultipleArtworksCover';
 import toggleBlacklistFolders from './core/toggleBlacklistFolders';
-import scrobbleSong from './other/lastFm/scrobbleSong';
-import getSimilarTracks from './other/lastFm/getSimilarTracks';
-import sendNowPlayingSongDataToLastFM from './other/lastFm/sendNowPlayingSongDataToLastFM';
-import getAlbumInfoFromLastFM from './other/lastFm/getAlbumInfoFromLastFM';
 import renameAPlaylist from './core/renameAPlaylist';
 import { removeDefaultAppProtocolFromFilePath } from './fs/resolveFilePaths';
 import blacklistFolders from './core/blacklistFolders';
 import restoreBlacklistedFolders from './core/restoreBlacklistedFolder';
 import getStorageUsage from './core/getStorageUsage';
-import { generatePalettes } from './other/generatePalette';
 import { getFolderStructures } from './core/getFolderStructures';
 import { getArtistDuplicates } from './core/getDuplicates';
 import { resolveArtistDuplicates } from './core/resolveDuplicates';
@@ -41,22 +36,16 @@ import importAppData from './core/importAppData';
 import exportPlaylist from './core/exportPlaylist';
 import importPlaylist from './core/importPlaylist';
 import reParseSong from './parseSong/reParseSong';
-import { compare } from './utils/safeStorage';
 import sendAudioData from './core/sendAudioData';
-import toggleLikeSongs from './core/toggleLikeSongs';
 import sendSongID3Tags from './core/sendSongId3Tags';
 import removeSongFromPlaylist from './core/removeSongFromPlaylist';
 import addSongsToPlaylist from './core/addSongsToPlaylist';
 import removePlaylists from './core/removePlaylists';
 import addNewPlaylist from './core/addNewPlaylist';
 import getAllSongs from './core/getAllSongs';
-import toggleLikeArtists from './core/toggleLikeArtists';
-import fetchSongInfoFromLastFM from './core/fetchSongInfoFromLastFM';
-import clearSongHistory from './core/clearSongHistory';
 import clearSearchHistoryResults from './core/clearSeachHistoryResults';
 import getSongInfo from './core/getSongInfo';
 import updateSongListeningData from './core/updateSongListeningData';
-import getGenresInfo from './core/getGenresInfo';
 import sendPlaylistData from './core/sendPlaylistData';
 import fetchAlbumData from './core/fetchAlbumData';
 import fetchArtistData from './core/fetchArtistData';
@@ -73,9 +62,7 @@ import restoreBlacklistedSongs from './core/restoreBlacklistedSongs';
 import updateSongId3Tags, { isMetadataUpdatesPending } from './updateSongId3Tags';
 import addSongsFromFolderStructures from './core/addMusicFolder';
 import getArtistInfoFromNet from './core/getArtistInfoFromNet';
-import getSongLyrics from './core/getSongLyrics';
 import sendAudioDataFromPath from './core/sendAudioDataFromPath';
-import saveLyricsToSong from './saveLyricsToSong';
 import {
   getUserData,
   setUserData as saveUserData,
@@ -85,12 +72,6 @@ import {
 import changeAppTheme from './core/changeAppTheme';
 import checkForStartUpSongs from './core/checkForStartUpSongs';
 import checkForNewSongs from './core/checkForNewSongs';
-import getTranslatedLyrics from './utils/getTranslatedLyrics';
-import { setDiscordRpcActivity } from './other/discordRPC';
-import romanizeLyrics from './utils/romanizeLyrics';
-import convertLyricsToPinyin from './utils/convertToPinyin';
-import convertLyricsToRomaja from './utils/convertToRomaja';
-import resetLyrics from './utils/resetLyrics';
 import logger, { logFilePath } from './logger';
 
 export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSignal) {
@@ -111,10 +92,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.on('app/player/songPlaybackStateChange', (_: unknown, isPlaying: boolean) =>
       toggleAudioPlayingState(isPlaying)
-    );
-
-    ipcMain.on('app/setDiscordRpcActivity', (_: unknown, options: unknown) =>
-      setDiscordRpcActivity(options)
     );
 
     ipcMain.on('app/stopScreenSleeping', stopScreenSleeping);
@@ -153,14 +130,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
       sendAudioDataFromPath(songPath)
     );
 
-    ipcMain.handle('app/toggleLikeSongs', (_, songIds: string[], likeSong?: boolean) =>
-      toggleLikeSongs(songIds, likeSong)
-    );
-
-    ipcMain.handle('app/toggleLikeArtists', (_, artistIds: string[], likeArtist?: boolean) =>
-      toggleLikeArtists(artistIds, likeArtist)
-    );
-
     ipcMain.handle(
       'app/getAllSongs',
       (
@@ -193,33 +162,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
     );
 
     ipcMain.handle(
-      'app/getSongLyrics',
-      (
-        _,
-        trackInfo: LyricsRequestTrackInfo,
-        lyricsType?: LyricsTypes,
-        lyricsRequestType?: LyricsRequestTypes,
-        saveLyricsAutomatically?: AutomaticallySaveLyricsTypes
-      ) => getSongLyrics(trackInfo, lyricsType, lyricsRequestType, saveLyricsAutomatically)
-    );
-
-    ipcMain.handle('app/getTranslatedLyrics', (_, languageCode: LanguageCodes) =>
-      getTranslatedLyrics(languageCode as string)
-    );
-
-    ipcMain.handle('app/romanizeLyrics', async () => await romanizeLyrics());
-
-    ipcMain.handle('app/convertLyricsToPinyin', () => convertLyricsToPinyin());
-
-    ipcMain.handle('app/convertLyricsToRomaja', () => convertLyricsToRomaja());
-
-    ipcMain.handle('app/resetLyrics', () => resetLyrics());
-
-    ipcMain.handle('app/saveLyricsToSong', (_, songPath: string, lyrics: SongLyrics) =>
-      saveLyricsToSong(songPath, lyrics)
-    );
-
-    ipcMain.handle(
       'app/getSongInfo',
       (
         _,
@@ -229,12 +171,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
         limit?: number,
         preserveIdOrder = false
       ) => getSongInfo(songIds, sortType, filterType, limit, preserveIdOrder)
-    );
-
-    ipcMain.handle('app/getSimilarTracksForASong', (_, songId: string) => getSimilarTracks(songId));
-
-    ipcMain.handle('app/getAlbumInfoFromLastFM', (_, albumId: string) =>
-      getAlbumInfoFromLastFM(albumId)
     );
 
     ipcMain.handle('app/getSongListeningData', (_, songIds: string[]) => getListeningData(songIds));
@@ -249,22 +185,8 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
       ) => updateSongListeningData(songId, dataType, value)
     );
 
-    ipcMain.handle('app/generatePalettes', generatePalettes);
-
-    ipcMain.handle('app/scrobbleSong', (_, songId: string, startTimeInSecs: number) =>
-      scrobbleSong(songId, startTimeInSecs)
-    );
-
-    ipcMain.handle('app/sendNowPlayingSongDataToLastFM', (_, songId: string) =>
-      sendNowPlayingSongDataToLastFM(songId)
-    );
-
     ipcMain.handle('app/getArtistArtworks', (_, artistId: string) =>
       getArtistInfoFromNet(artistId)
-    );
-
-    ipcMain.handle('app/fetchSongInfoFromNet', (_, songTitle: string, songArtists: string[]) =>
-      fetchSongInfoFromLastFM(songTitle, songArtists)
     );
 
     ipcMain.handle(
@@ -281,19 +203,8 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.handle(
       'app/getArtistData',
-      (
-        _,
-        artistIdsOrNames?: string[],
-        sortType?: ArtistSortTypes,
-        filterType?: ArtistFilterTypes,
-        limit?: number
-      ) => fetchArtistData(artistIdsOrNames, sortType, filterType, limit)
-    );
-
-    ipcMain.handle(
-      'app/getGenresData',
-      (_, genreNamesOrIds?: string[], sortType?: GenreSortTypes) =>
-        getGenresInfo(genreNamesOrIds, sortType)
+      (_, artistIdsOrNames?: string[], sortType?: ArtistSortTypes, limit?: number) =>
+        fetchArtistData(artistIdsOrNames, sortType, limit)
     );
 
     ipcMain.handle(
@@ -302,10 +213,8 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
         fetchAlbumData(albumTitlesOrIds, sortType)
     );
 
-    ipcMain.handle(
-      'app/getPlaylistData',
-      (_, playlistIds?: string[], sortType?: AlbumSortTypes, onlyMutablePlaylists = false) =>
-        sendPlaylistData(playlistIds, sortType, onlyMutablePlaylists)
+    ipcMain.handle('app/getPlaylistData', (_, playlistIds?: string[], sortType?: AlbumSortTypes) =>
+      sendPlaylistData(playlistIds, sortType)
     );
 
     ipcMain.handle('app/getArtistDuplicates', (_, artistName: string) =>
@@ -355,8 +264,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
     ipcMain.handle('app/renameAPlaylist', (_, playlistId: string, newName: string) =>
       renameAPlaylist(playlistId, newName)
     );
-
-    ipcMain.handle('app/clearSongHistory', () => clearSongHistory());
 
     ipcMain.handle(
       'app/deleteSongsFromSystem',
@@ -417,12 +324,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.on('app/openInBrowser', (_, url: string) => shell.openExternal(url));
 
-    ipcMain.on('app/loginToLastFmInBrowser', () =>
-      shell.openExternal(
-        `http://www.last.fm/api/auth/?api_key=${import.meta.env.MAIN_VITE_LAST_FM_API_KEY}&cb=aron://auth?service=lastfm`
-      )
-    );
-
     ipcMain.handle('app/exportAppData', (_, localStorageData: string) =>
       exportAppData(localStorageData)
     );
@@ -461,10 +362,6 @@ export function initializeIPC(mainWindow: BrowserWindow, abortSignal: AbortSigna
 
     ipcMain.handle('app/getFolderData', (_, folderPaths?: string[], sortType?: FolderSortTypes) =>
       getMusicFolderData(folderPaths, sortType)
-    );
-
-    ipcMain.handle('app/compareEncryptedData', (_, data: string, encryptedData: string) =>
-      compare(data, encryptedData)
     );
 
     ipcMain.handle('app/isMetadataUpdatesPending', (_, songPath: string) =>

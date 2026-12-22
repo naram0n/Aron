@@ -6,38 +6,27 @@ import { removeArtwork, storeArtworks } from '../other/artworks';
 import { getSongArtworkPath, removeDefaultAppProtocolFromFilePath } from '../fs/resolveFilePaths';
 import {
   removeDeletedAlbumDataOfSong,
-  removeDeletedArtistDataOfSong,
-  removeDeletedGenreDataOfSong
+  removeDeletedArtistDataOfSong
 } from '../removeSongsFromLibrary';
 import {
   getAlbumsData,
   getArtistsData,
-  getGenresData,
   getSongsData,
   setAlbumsData,
   setArtistsData,
-  setGenresData,
   setSongsData
 } from '../filesystem';
 import { dataUpdateEvent, sendMessageToRenderer } from '../main';
 import logger from '../logger';
-import {
-  getAlbumInfoFromSong,
-  getArtistNamesFromSong,
-  getGenreInfoFromSong,
-  getSongDurationFromSong
-} from './parseSong';
+import { getAlbumInfoFromSong, getArtistNamesFromSong, getSongDurationFromSong } from './parseSong';
 import manageAlbumsOfParsedSong from './manageAlbumsOfParsedSong';
 import manageArtistsOfParsedSong from './manageArtistsOfParsedSong';
-import manageGenresOfParsedSong from './manageGenresOfParsedSong';
-import { generatePalettes } from '../other/generatePalette';
 import manageAlbumArtistOfParsedSong from './manageAlbumArtistOfParsedSong';
 
 const reParseSong = async (filePath: string) => {
   const songs = getSongsData();
   const artists = getArtistsData();
   const albums = getAlbumsData();
-  const genres = getGenresData();
 
   const songPath = removeDefaultAppProtocolFromFilePath(filePath);
   try {
@@ -81,14 +70,8 @@ const reParseSong = async (filePath: string) => {
             song
           );
 
-          const { updatedGenres: updatedGenresFromDeletedData } = removeDeletedGenreDataOfSong(
-            genres,
-            song
-          );
-
           song.artists = getArtistNamesFromSong(metadata.common.artist);
           song.album = getAlbumInfoFromSong(metadata.common.album);
-          song.genres = getGenreInfoFromSong(metadata.common.genre);
 
           const { updatedAlbums, relevantAlbum } = manageAlbumsOfParsedSong(
             updatedAlbumsFromDeletedData,
@@ -140,17 +123,6 @@ const reParseSong = async (filePath: string) => {
             }
           }
 
-          const { updatedGenres, relevantGenres } = manageGenresOfParsedSong(
-            updatedGenresFromDeletedData,
-            song,
-            songArtworkPaths
-            // song.palette?.DarkVibrant
-          );
-
-          song.genres = relevantGenres.map((genre) => {
-            return { name: genre.name, genreId: genre.genreId };
-          });
-
           logger.debug(`Song reparsed successfully.`, {
             songPath: song?.path
           });
@@ -162,14 +134,11 @@ const reParseSong = async (filePath: string) => {
           setSongsData(songs);
           setArtistsData(updatedArtists);
           setAlbumsData(updatedAlbums);
-          setGenresData(updatedGenres);
 
           dataUpdateEvent('songs/updatedSong', [songId]);
           dataUpdateEvent('artists/updatedArtist');
           dataUpdateEvent('albums/updatedAlbum');
-          dataUpdateEvent('genres/updatedGenre');
 
-          setTimeout(() => generatePalettes(), 1000);
           return song;
         }
       }

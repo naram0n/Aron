@@ -10,7 +10,6 @@ import AllSongResults from './All_Search_Result_Containers/AllSongResults';
 import AllArtistResults from './All_Search_Result_Containers/AllArtistResults';
 import AllPlaylistResults from './All_Search_Result_Containers/AllPlaylistResults';
 import AllAlbumResults from './All_Search_Result_Containers/AllAlbumResults';
-import AllGenreResults from './All_Search_Result_Containers/AllGenreResults';
 import { useStore } from '@tanstack/react-store';
 import { store } from '@renderer/store';
 
@@ -36,7 +35,6 @@ const AllSearchResultsPage = () => {
     artists: [],
     songs: [],
     playlists: [],
-    genres: [],
     availableResults: []
   } as SearchResult);
 
@@ -45,7 +43,6 @@ const AllSearchResultsPage = () => {
     if (data.searchFilter === 'Artists') return 'artist';
     if (data.searchFilter === 'Playlists') return 'playlist';
     if (data.searchFilter === 'Albums') return 'album';
-    if (data.searchFilter === 'Genres') return 'genre';
     return undefined;
   }, [data.searchFilter]);
 
@@ -63,7 +60,6 @@ const AllSearchResultsPage = () => {
         artists: [],
         songs: [],
         playlists: [],
-        genres: [],
         availableResults: []
       });
   }, [data]);
@@ -81,8 +77,6 @@ const AllSearchResultsPage = () => {
             event.dataType === 'albums' ||
             event.dataType === 'playlists/newPlaylist' ||
             event.dataType === 'playlists/deletedPlaylist' ||
-            event.dataType === 'genres/newGenre' ||
-            event.dataType === 'genres/deletedGenre' ||
             event.dataType === 'blacklist/songBlacklist'
           )
             fetchSearchResults();
@@ -142,7 +136,6 @@ const AllSearchResultsPage = () => {
           <AllPlaylistResults playlistData={searchResults.playlists} />
         )}
         {data.searchFilter === 'Albums' && <AllAlbumResults albumData={searchResults.albums} />}
-        {data.searchFilter === 'Genres' && <AllGenreResults genreData={searchResults.genres} />}
       </>
     </MainContainer>
   );

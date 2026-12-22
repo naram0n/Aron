@@ -48,8 +48,7 @@ const manageAlbumArtistOfParsedSong = (
                     albumId: relevantAlbum.albumId
                   }
                 ]
-              : [],
-            isAFavorite: false
+              : []
           };
           relevantAlbumArtists.push(artist);
           newAlbumArtists.push(artist);

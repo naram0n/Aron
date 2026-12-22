@@ -5,24 +5,16 @@ import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
 
-import isLyricsSynced from '../../../../common/isLyricsSynced';
-
 import Button from '../Button';
 import Checkbox from '../Checkbox';
 import Img from '../Img';
-import {
-  manageAlbumData,
-  manageArtistsData,
-  manageGenresData
-} from '../../utils/manageMetadataResults';
+import { manageAlbumData, manageArtistsData } from '../../utils/manageMetadataResults';
 
 interface SongMetadataResultProp {
   title: string;
   artists: string[];
-  genres?: string[];
   album?: string;
   releasedYear?: number;
-  lyrics?: string;
   artworkPaths?: string[];
   updateSongInfo: (_callback: (_prevData: SongTags) => SongTags) => void;
 }
@@ -31,19 +23,15 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
   const { changePromptMenuData } = useContext(AppUpdateContext);
   const { t } = useTranslation();
 
-  const { title, artists, genres, artworkPaths, album, lyrics, releasedYear, updateSongInfo } =
-    props;
+  const { title, artists, artworkPaths, album, releasedYear, updateSongInfo } = props;
 
   const [selectedArtwork, setSelectedArtwork] = useState(artworkPaths?.at(-1));
   const [selectedMetadata, setSelectedMetadata] = useState({
     isTitleSelected: true,
     isArtistsSelected: true,
     isAlbumSelected: true,
-    isReleasedYearSelected: true,
-    isGenresSelected: true,
-    isLyricsSelected: true
+    isReleasedYearSelected: true
   });
-  const [showLyrics, setShowLyrics] = useState(false);
 
   const artworkComponents = useMemo(() => {
     return artworkPaths?.map((artwork, i) => {
@@ -78,19 +66,11 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
     });
   }, [artworkPaths, selectedArtwork, t]);
 
-  const isLyricsSynchronised = useMemo(() => isLyricsSynced(lyrics || ''), [lyrics]);
-
   const updateSelectedMetadata = useCallback(async () => {
     changePromptMenuData(false, undefined, '');
 
-    const {
-      isTitleSelected,
-      isAlbumSelected,
-      isArtistsSelected,
-      isGenresSelected,
-      isLyricsSelected,
-      isReleasedYearSelected
-    } = selectedMetadata;
+    const { isTitleSelected, isAlbumSelected, isArtistsSelected, isReleasedYearSelected } =
+      selectedMetadata;
 
     const albumData = isAlbumSelected
       ? album
@@ -99,11 +79,6 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
       : undefined;
     const artistData = isArtistsSelected
       ? await window.api.artistsData.getArtistData(artists)
-      : undefined;
-    const genreData = isGenresSelected
-      ? genres
-        ? await window.api.genresData.getGenresData(genres)
-        : []
       : undefined;
 
     updateSongInfo((prevData): SongTags => {
@@ -114,29 +89,17 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
           isReleasedYearSelected && typeof releasedYear === 'number'
             ? releasedYear
             : prevData?.releasedYear,
-        synchronizedLyrics:
-          isLyricsSelected && lyrics && isLyricsSynchronised
-            ? lyrics
-            : prevData?.synchronizedLyrics,
-        unsynchronizedLyrics:
-          isLyricsSelected && lyrics && !isLyricsSynchronised
-            ? lyrics
-            : prevData?.unsynchronizedLyrics,
         artworkPath: selectedArtwork || prevData?.artworkPath,
         album: albumData
           ? manageAlbumData(albumData, album, selectedArtwork || prevData?.artworkPath)
           : prevData.album,
-        artists: artistData ? manageArtistsData(artistData, artists) : prevData.artists,
-        genres: genreData ? manageGenresData(genreData, genres) : prevData.genres
+        artists: artistData ? manageArtistsData(artistData, artists) : prevData.artists
       };
     });
   }, [
     album,
     artists,
     changePromptMenuData,
-    genres,
-    isLyricsSynchronised,
-    lyrics,
     releasedYear,
     selectedArtwork,
     selectedMetadata,
@@ -149,7 +112,6 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
 
     const albumData = album ? await window.api.albumsData.getAlbumData([album]) : [];
     const artistData = await window.api.artistsData.getArtistData(artists);
-    const genreData = genres ? await window.api.genresData.getGenresData(genres) : [];
 
     updateSongInfo((prevData) => {
       const artworkPath = selectedArtwork || prevData?.artworkPath;
@@ -157,27 +119,12 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
         ...prevData,
         title: title || prevData?.title,
         releasedYear: releasedYear ?? prevData?.releasedYear,
-        synchronizedLyrics: isLyricsSynchronised && lyrics ? lyrics : prevData?.synchronizedLyrics,
-        unsynchronizedLyrics:
-          !isLyricsSynchronised && lyrics ? lyrics : prevData?.unsynchronizedLyrics,
         artworkPath,
         artists: manageArtistsData(artistData, artists),
-        album: manageAlbumData(albumData, album, artworkPath),
-        genres: manageGenresData(genreData, genres)
+        album: manageAlbumData(albumData, album, artworkPath)
       } as SongTags;
     });
-  }, [
-    album,
-    artists,
-    changePromptMenuData,
-    genres,
-    isLyricsSynchronised,
-    lyrics,
-    releasedYear,
-    selectedArtwork,
-    title,
-    updateSongInfo
-  ]);
+  }, [album, artists, changePromptMenuData, releasedYear, selectedArtwork, title, updateSongInfo]);
 
   const isAtLeastOneSelected = useMemo(
     () =>
@@ -186,21 +133,9 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
         (title && selectedMetadata.isTitleSelected) ||
         (album && selectedMetadata.isAlbumSelected) ||
         (Array.isArray(artists) && artists.length > 0 && selectedMetadata.isArtistsSelected) ||
-        (Array.isArray(genres) && genres.length > 0 && selectedMetadata.isGenresSelected) ||
-        (typeof releasedYear === 'number' && selectedMetadata.isReleasedYearSelected) ||
-        (lyrics && selectedMetadata.isLyricsSelected)
+        (typeof releasedYear === 'number' && selectedMetadata.isReleasedYearSelected)
       ),
-    [
-      album,
-      artists,
-      artworkPaths,
-      genres,
-      lyrics,
-      releasedYear,
-      selectedArtwork,
-      selectedMetadata,
-      title
-    ]
+    [album, artists, artworkPaths, releasedYear, selectedArtwork, selectedMetadata, title]
   );
 
   const isAllMetadataSelected = useMemo(
@@ -241,9 +176,7 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
                 isTitleSelected: !isAllMetadataSelected,
                 isArtistsSelected: !isAllMetadataSelected,
                 isAlbumSelected: !isAllMetadataSelected,
-                isReleasedYearSelected: !isAllMetadataSelected,
-                isGenresSelected: !isAllMetadataSelected,
-                isLyricsSelected: !isAllMetadataSelected
+                isReleasedYearSelected: !isAllMetadataSelected
               })
             }
           />
@@ -318,29 +251,6 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
               </div>
             </div>
           )}
-          {genres && genres?.length > 0 && (
-            <div className="other-info mb-4 flex items-center rounded-lg p-2 odd:bg-background-color-2/50 odd:dark:bg-dark-background-color-2/50">
-              <Checkbox
-                isChecked={selectedMetadata.isGenresSelected}
-                id="songGenres"
-                className="!ml-4 !mr-6 !mt-0"
-                checkedStateUpdateFunction={() =>
-                  setSelectedMetadata((prevData) => ({
-                    ...prevData,
-                    isGenresSelected: !prevData.isGenresSelected
-                  }))
-                }
-              />
-              <div
-                className={`info transition-opacity ${
-                  !selectedMetadata.isGenresSelected && '!opacity-50'
-                }`}
-              >
-                <div className="title text-xs uppercase opacity-50">{t('common.genre_other')}</div>
-                <div className="data text-lg">{genres?.join(', ')}</div>
-              </div>
-            </div>
-          )}
           {releasedYear && (
             <div className="other-info mb-4 flex items-center rounded-lg p-2 odd:bg-background-color-2/50 odd:dark:bg-dark-background-color-2/50">
               <Checkbox
@@ -361,53 +271,6 @@ const CustomizeSelectedMetadataPrompt = (props: SongMetadataResultProp) => {
               >
                 <div className="title text-xs uppercase opacity-50">{t('common.releasedYear')}</div>
                 <div className="data text-lg">{releasedYear}</div>
-              </div>
-            </div>
-          )}
-          {lyrics && (
-            <div className="other-info mb-4 flex items-center overflow-hidden rounded-lg p-2 odd:bg-background-color-2/50 odd:dark:bg-dark-background-color-2/50">
-              <Checkbox
-                isChecked={selectedMetadata.isLyricsSelected}
-                id="songLyrics"
-                className="!ml-4 !mr-6 !mt-0"
-                checkedStateUpdateFunction={() =>
-                  setSelectedMetadata((prevData) => ({
-                    ...prevData,
-                    isLyricsSelected: !prevData.isLyricsSelected
-                  }))
-                }
-              />
-              <div
-                className={`info transition-opacity ${
-                  !selectedMetadata.isLyricsSelected && '!opacity-50'
-                }`}
-              >
-                <div className="title text-xs uppercase opacity-50">{t('common.lyrics')}</div>
-                <div className="data line-clamp-2 overflow-hidden truncate text-lg">
-                  <div className="flex">
-                    {isLyricsSynchronised && (
-                      <span className="material-icons-round-outlined mr-2 text-font-color-highlight dark:text-dark-font-color-highlight">
-                        verified
-                      </span>
-                    )}{' '}
-                    {t(
-                      `customizeSelectedMetadataPrompt.${
-                        isLyricsSynchronised ? 'syncedLyricsAvailable' : 'unsyncedLyricsAvailable'
-                      }`
-                    )}
-                    <Button
-                      iconName={showLyrics ? 'visibility_off' : 'visibility'}
-                      clickHandler={() => setShowLyrics((prevState) => !prevState)}
-                      className="!my-0 !ml-4 !mr-0 !border-0 !p-0"
-                    />
-                  </div>
-
-                  {showLyrics && (
-                    <pre className="mt-4 max-h-[400px] min-h-[200px] max-w-[95%] overflow-scroll bg-background-color-1 text-sm dark:bg-dark-background-color-1">
-                      {lyrics}
-                    </pre>
-                  )}
-                </div>
               </div>
             </div>
           )}

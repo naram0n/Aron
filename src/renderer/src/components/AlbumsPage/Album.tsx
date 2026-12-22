@@ -100,8 +100,8 @@ export const Album = (props: AlbumProp) => {
 
   const addToQueueForMultipleSelections = useCallback(() => {
     const { multipleSelections: albumIds } = multipleSelectionsData;
-    window.api.genresData
-      .getGenresData(albumIds)
+    window.api.albumsData
+      .getAlbumData(albumIds)
       .then((albums) => {
         if (Array.isArray(albums) && albums.length > 0) {
           const albumSongIds = albums.map((album) => album.songs.map((song) => song.songId)).flat();

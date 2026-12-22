@@ -7,7 +7,6 @@ const resourcePaths = [
   'songs.json',
   'artists.json',
   'albums.json',
-  'genres.json',
   'playlists.json',
   'userData.json',
   'listening_data.json',

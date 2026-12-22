@@ -9,7 +9,6 @@ import i18n from '../../i18n';
 
 import SearchResultsFilter, { type SearchResultFilter } from './SearchResultsFilter';
 import MainContainer from '../MainContainer';
-import GenreSearchResultsContainer from './Result_Containers/GenreSearchResultsContainer';
 import PlaylistSearchResultsContainer from './Result_Containers/PlaylistSearchResultsContainer';
 import AlbumSearchResultsContainer from './Result_Containers/AlbumSearchResultsContainer';
 import SongSearchResultsContainer from './Result_Containers/SongSearchResultsContainer';
@@ -30,13 +29,11 @@ const searchFilter: SearchResultFilter[] = [
     label: i18n.t('common.playlist_other'),
     icon: 'track_changes',
     value: 'Playlists'
-  },
-  { label: i18n.t('common.genre_other'), icon: 'queue_music', value: 'Genres' }
+  }
 ];
 const ARTIST_WIDTH = 175;
 const ALBUM_WIDTH = 210;
 const PLAYLIST_WIDTH = 160;
-const GENRE_WIDTH = 300;
 
 const SearchPage = () => {
   const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
@@ -60,17 +57,15 @@ const SearchPage = () => {
     artists: [],
     songs: [],
     playlists: [],
-    genres: [],
     availableResults: []
   } as SearchResult);
   const [activeFilter, setActiveFilter] = useState('All' as SearchFilters);
 
-  const { noOfArtists, noOfPlaylists, noOfAlbums, noOfGenres } = useMemo(() => {
+  const { noOfArtists, noOfPlaylists, noOfAlbums } = useMemo(() => {
     return {
       noOfPlaylists: Math.floor(width / PLAYLIST_WIDTH) || 4,
       noOfArtists: Math.floor(width / ARTIST_WIDTH) || 5,
-      noOfAlbums: Math.floor(width / ALBUM_WIDTH) || 4,
-      noOfGenres: Math.floor(width / GENRE_WIDTH) || 3
+      noOfAlbums: Math.floor(width / ALBUM_WIDTH) || 4
     };
   }, [width]);
 
@@ -111,7 +106,6 @@ const SearchPage = () => {
         artists: [],
         songs: [],
         playlists: [],
-        genres: [],
         availableResults: []
       });
   }, [activeFilter, searchInput, timeOutIdRef, isPredictiveSearchEnabled]);
@@ -129,8 +123,6 @@ const SearchPage = () => {
             event.dataType === 'albums' ||
             event.dataType === 'playlists/newPlaylist' ||
             event.dataType === 'playlists/deletedPlaylist' ||
-            event.dataType === 'genres/newGenre' ||
-            event.dataType === 'genres/deletedGenre' ||
             event.dataType === 'blacklist/songBlacklist'
           )
             fetchSearchResults();
@@ -234,13 +226,6 @@ const SearchPage = () => {
           playlists={searchResults.playlists}
           searchInput={searchInput}
           noOfVisiblePlaylists={noOfPlaylists}
-          isPredictiveSearchEnabled={isPredictiveSearchEnabled}
-        />
-        {/* GENRE SEARCH RESULTS */}
-        <GenreSearchResultsContainer
-          genres={searchResults.genres}
-          searchInput={searchInput}
-          noOfVisibleGenres={noOfGenres}
           isPredictiveSearchEnabled={isPredictiveSearchEnabled}
         />
         {/* NO SEARCH RESULTS PLACEHOLDER */}

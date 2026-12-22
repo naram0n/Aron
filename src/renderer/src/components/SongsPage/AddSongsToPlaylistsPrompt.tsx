@@ -81,7 +81,7 @@ const AddSongsToPlaylistsPrompt = (props: AddSongsToPlaylistProp) => {
 
   useEffect(() => {
     window.api.playlistsData
-      .getPlaylistData([], undefined, true)
+      .getPlaylistData()
       .then((res) => {
         if (res.length > 0) {
           setPlaylists(() =>
@@ -101,15 +101,11 @@ const AddSongsToPlaylistsPrompt = (props: AddSongsToPlaylistProp) => {
 
   const addSongsToPlaylists = useCallback(() => {
     const selectedPlaylists = playlists.filter((playlist) => playlist.isSelected);
-    const promises = selectedPlaylists.map(async (playlist) => {
-      if (playlist.playlistId === 'Favorites')
-        return window.api.playerControls
-          .toggleLikeSongs(songIds, true)
-          .catch((err) => console.error(err));
-      return window.api.playlistsData
+    const promises = selectedPlaylists.map((playlist) =>
+      window.api.playlistsData
         .addSongsToPlaylist(playlist.playlistId, songIds)
-        .catch((err) => console.error(err));
-    });
+        .catch((err) => console.error(err))
+    );
     Promise.all(promises)
       .then((res) => {
         console.log(res);
@@ -175,6 +171,7 @@ const AddSongsToPlaylistsPrompt = (props: AddSongsToPlaylistProp) => {
       {playlistComponents.length > 0 && (
         <div className="playlists-container mt-4 flex h-full flex-wrap">{playlistComponents}</div>
       )}
+      {playlistComponents.length === 0 && <p className="my-8">{t('playlistsPage.empty')}</p>}
       <div className="buttons-and-other-info-container flex items-center justify-end">
         <span className="mr-12 text-font-color-highlight dark:text-dark-font-color-highlight">
           {t('common.selectionWithCount', { count: noOfSelectedPlaylists })}
@@ -189,6 +186,7 @@ const AddSongsToPlaylistsPrompt = (props: AddSongsToPlaylistProp) => {
             label={t('song.addToPlaylists')}
             iconName="playlist_add"
             clickHandler={addSongsToPlaylists}
+            isDisabled={noOfSelectedPlaylists === 0}
             className="!bg-background-color-3 px-6 text-font-color-black dark:!bg-dark-background-color-3 dark:!text-font-color-black"
           />
         </div>

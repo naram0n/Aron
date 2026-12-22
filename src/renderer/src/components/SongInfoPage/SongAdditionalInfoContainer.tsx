@@ -56,12 +56,6 @@ const SongAdditionalInfoContainer = (props: Props) => {
               value={songInfo.albumArtists.map((artist) => artist.name).join(', ')}
             />
           )}
-          {Array.isArray(songInfo.genres) && songInfo.genres.length > 0 && (
-            <SongAdditionalInfoItem
-              label={t('common.genre_other')}
-              value={songInfo.genres.map((genre) => genre.name).join(', ')}
-            />
-          )}
           {songInfo.trackNo && (
             <SongAdditionalInfoItem
               label={t('common.albumTrackNo')}

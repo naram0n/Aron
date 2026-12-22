@@ -5,7 +5,6 @@ import parseFolderStructuresForSongPaths, {
 } from '../fs/parseFolderStructuresForSongPaths';
 import { tryToParseSong } from '../parseSong/parseSong';
 import { dataUpdateEvent, sendMessageToRenderer } from '../main';
-import { generatePalettes } from '../other/generatePalette';
 import { timeEnd, timeStart } from '../utils/measureTimeUsage';
 
 const removeAlreadyAvailableStructures = (structures: FolderStructure[]) => {
@@ -51,7 +50,7 @@ const addMusicFromFolderStructures = async (
 
       const songPath = songPaths[i];
       try {
-        await tryToParseSong(songPath, false, false, i >= 10);
+        await tryToParseSong(songPath, false, i >= 10);
         sendMessageToRenderer({
           messageCode: 'AUDIO_PARSING_PROCESS_UPDATE',
           data: { total: songPaths.length, value: i + 1 }
@@ -61,7 +60,6 @@ const addMusicFromFolderStructures = async (
       }
     }
     timeEnd(startTime, 'Time to parse the whole folder');
-    setTimeout(generatePalettes, 1500);
   } else throw new Error('Failed to get song paths from music folders.');
 
   logger.debug(`Successfully parsed ${songPaths.length} songs from the selected music folders.`, {

@@ -240,20 +240,14 @@ export const Playlist = (props: PlaylistProp) => {
               ]);
             })
             .catch((err) => console.error(err));
-        },
-        isDisabled: isMultipleSelectionsEnabled
-          ? false
-          : props.playlistId === 'History' || props.playlistId === 'Favorites'
+        }
       },
       {
         label: t('playlist.renamePlaylist'),
         iconName: 'edit',
         handlerFunction: () => {
           changePromptMenuData(true, <RenamePlaylistPrompt playlistData={props} />);
-        },
-        isDisabled: isMultipleSelectionsEnabled
-          ? false
-          : props.playlistId === 'History' || props.playlistId === 'Favorites'
+        }
       },
       {
         label: t(`common.${isAMultipleSelection ? 'unselect' : 'select'}`),
@@ -290,10 +284,7 @@ export const Playlist = (props: PlaylistProp) => {
       {
         label: 'Hr',
         isContextMenuItemSeperator: true,
-        handlerFunction: () => true,
-        isDisabled: isMultipleSelectionsEnabled
-          ? false
-          : props.playlistId === 'History' || props.playlistId === 'Favorites'
+        handlerFunction: () => true
       },
       {
         label: t(
@@ -309,10 +300,7 @@ export const Playlist = (props: PlaylistProp) => {
             />
           );
           toggleMultipleSelections(false);
-        },
-        isDisabled: isMultipleSelectionsEnabled
-          ? false
-          : props.playlistId === 'History' || props.playlistId === 'Favorites'
+        }
       }
     ];
   }, [

@@ -5,42 +5,20 @@ import Store from 'electron-store';
 import logger, { toggleVerboseLogs } from './logger';
 import { dataUpdateEvent } from './main';
 import { appPreferences, version } from '../../package.json';
-import {
-  albumMigrations,
-  artistMigrations,
-  blacklistMigrations,
-  generateMigrationMessage,
-  genreMigrations,
-  listeningDataMigrations,
-  playlistMigrations,
-  songMigrations,
-  userDataMigrations
-} from './migrations';
-import { encrypt } from './utils/safeStorage';
-import type { LastFMSessionData } from '../types/last_fm_api';
-import { DEFAULT_SONG_PALETTE } from './other/generatePalette';
 import isPathADir from './utils/isPathADir';
-import { clearDiscordRpcActivity } from './other/discordRPC';
 
 export const DEFAULT_ARTWORK_SAVE_LOCATION = path.join(app.getPath('userData'), 'song_covers');
 export const DEFAULT_FILE_URL = 'nora://localfiles/';
 
 export const USER_DATA_TEMPLATE: UserData = {
-  language: 'en',
   theme: { isDarkMode: false, useSystemTheme: true },
   musicFolders: [],
   preferences: {
     autoLaunchApp: false,
     isMiniPlayerAlwaysOnTop: false,
-    isMusixmatchLyricsEnabled: false,
     hideWindowOnClose: false,
     openWindowAsHiddenOnSystemStart: false,
     openWindowMaximizedOnStart: false,
-    sendSongScrobblingDataToLastFM: false,
-    sendSongFavoritesDataToLastFM: false,
-    sendNowPlayingSongDataToLastFM: false,
-    saveLyricsInLrcFilesForSupportedSongs: false,
-    enableDiscordRPC: false,
     saveVerboseLogs: false
   },
   windowPositions: {},
@@ -49,31 +27,10 @@ export const USER_DATA_TEMPLATE: UserData = {
   recentSearches: []
 };
 
-export const HISTORY_PLAYLIST_TEMPLATE: SavablePlaylist = {
-  name: 'History',
-  playlistId: 'History',
-  createdDate: new Date(),
-  songs: [],
-  isArtworkAvailable: true
-};
-export const FAVORITES_PLAYLIST_TEMPLATE: SavablePlaylist = {
-  name: 'Favorites',
-  playlistId: 'Favorites',
-  createdDate: new Date(),
-  songs: [],
-  isArtworkAvailable: true
-};
-export const PLAYLIST_DATA_TEMPLATE: SavablePlaylist[] = [
-  HISTORY_PLAYLIST_TEMPLATE,
-  FAVORITES_PLAYLIST_TEMPLATE
-];
-
 export const BLACKLIST_TEMPLATE: Blacklist = {
   songBlacklist: [],
   folderBlacklist: []
 };
-
-export const PALETTE_DATA_TEMPLATE: PaletteData[] = [DEFAULT_SONG_PALETTE];
 
 const songStore = new Store({
   name: 'songs',
@@ -86,9 +43,7 @@ const songStore = new Store({
     songs: {
       type: 'array'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('songs.json', context),
-  migrations: songMigrations
+  }
 });
 
 const artistStore = new Store({
@@ -102,25 +57,7 @@ const artistStore = new Store({
     artists: {
       type: 'array'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('artists.json', context),
-  migrations: artistMigrations
-});
-
-const genreStore = new Store({
-  name: 'genres',
-  defaults: {
-    version,
-    genres: []
-  },
-  schema: {
-    version: { type: ['string', 'null'] },
-    genres: {
-      type: 'array'
-    }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('genres.json', context),
-  migrations: genreMigrations
+  }
 });
 
 const albumStore = new Store({
@@ -134,25 +71,21 @@ const albumStore = new Store({
     albums: {
       type: 'array'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('albums.json', context),
-  migrations: albumMigrations
+  }
 });
 
 const playlistDataStore = new Store({
   name: 'playlists',
   defaults: {
     version,
-    playlists: PLAYLIST_DATA_TEMPLATE
+    playlists: []
   },
   schema: {
     version: { type: ['string', 'null'] },
     playlists: {
       type: 'array'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('playlists.json', context),
-  migrations: playlistMigrations
+  }
 });
 
 const userDataStore = new Store({
@@ -166,9 +99,7 @@ const userDataStore = new Store({
     userData: {
       type: 'object'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('userData.json', context),
-  migrations: userDataMigrations
+  }
 });
 
 const listeningDataStore = new Store({
@@ -183,9 +114,7 @@ const listeningDataStore = new Store({
     listeningData: {
       type: 'array'
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('listening_data.json', context),
-  migrations: listeningDataMigrations
+  }
 });
 
 const blacklistStore = new Store({
@@ -208,25 +137,7 @@ const blacklistStore = new Store({
         }
       }
     }
-  },
-  beforeEachMigration: (_, context) => generateMigrationMessage('blacklist.json', context),
-  migrations: blacklistMigrations
-});
-
-const paletteStore = new Store({
-  name: 'palettes',
-  defaults: {
-    version,
-    palettes: []
-  },
-  schema: {
-    version: { type: ['string', 'null'] },
-    palettes: {
-      type: 'array'
-    }
   }
-  // beforeEachMigration: (_, context) => generateMigrationMessage('songs.json', context),
-  // migrations: songMigrations
 });
 
 const songStoreVersion = songStore.get('version');
@@ -237,15 +148,16 @@ export const supportedMusicExtensions = appPreferences.supportedMusicExtensions.
 let cachedSongsData = songStore.get('songs', []) as SavableSongData[];
 let cachedArtistsData = artistStore.get('artists', []) as SavableArtist[];
 let cachedAlbumsData = albumStore.get('albums', []) as SavableAlbum[];
-let cachedGenresData = genreStore.get('genres', []) as SavableGenre[];
-let cachedPlaylistsData = playlistDataStore.get(
-  'playlists',
-  PLAYLIST_DATA_TEMPLATE
-) as SavablePlaylist[];
+// Libraries created by Nora, or by Aron before these were removed, still contain them.
+export const removeBuiltInPlaylists = (playlists: SavablePlaylist[]) =>
+  playlists.filter(({ playlistId }) => playlistId !== 'History' && playlistId !== 'Favorites');
+
+let cachedPlaylistsData = removeBuiltInPlaylists(
+  playlistDataStore.get('playlists', []) as SavablePlaylist[]
+);
 let cachedUserData: UserData = userDataStore.get('userData', USER_DATA_TEMPLATE) as UserData;
 let cachedListeningData = listeningDataStore.get('listeningData', []) as SongListeningData[];
 let cachedBlacklist = blacklistStore.get('blacklist', BLACKLIST_TEMPLATE) as Blacklist;
-let cachedPaletteData = paletteStore.get('palettes', PALETTE_DATA_TEMPLATE) as PaletteData[];
 
 // ? USER DATA GETTERS AND SETTERS
 
@@ -273,8 +185,6 @@ export function setUserData(dataType: UserDataTypes, data: unknown) {
       userData.theme = data as typeof userData.theme;
     else if (dataType === 'musicFolders' && Array.isArray(data)) {
       userData.musicFolders = data;
-    } else if (dataType === 'language' && typeof data === 'string') {
-      userData.language = data;
     } else if (dataType === 'windowPositions.mainWindow' && typeof data === 'object') {
       userData.windowPositions.mainWindow = data as WindowCordinates;
     } else if (dataType === 'windowPositions.miniPlayer' && typeof data === 'object') {
@@ -289,50 +199,18 @@ export function setUserData(dataType: UserDataTypes, data: unknown) {
       userData.recentSearches = data as string[];
     } else if (dataType === 'preferences.autoLaunchApp' && typeof data === 'boolean') {
       userData.preferences.autoLaunchApp = data;
-    } else if (dataType === 'preferences.isMusixmatchLyricsEnabled' && typeof data === 'boolean') {
-      userData.preferences.isMusixmatchLyricsEnabled = data;
     } else if (dataType === 'preferences.isMiniPlayerAlwaysOnTop' && typeof data === 'boolean') {
       userData.preferences.isMiniPlayerAlwaysOnTop = data;
     } else if (dataType === 'preferences.hideWindowOnClose' && typeof data === 'boolean') {
       userData.preferences.hideWindowOnClose = data;
     } else if (
-      dataType === 'preferences.saveLyricsInLrcFilesForSupportedSongs' &&
-      typeof data === 'boolean'
-    ) {
-      userData.preferences.saveLyricsInLrcFilesForSupportedSongs = data;
-    } else if (
       dataType === 'preferences.openWindowAsHiddenOnSystemStart' &&
       typeof data === 'boolean'
     ) {
       userData.preferences.openWindowAsHiddenOnSystemStart = data;
-    } else if (
-      dataType === 'preferences.sendSongScrobblingDataToLastFM' &&
-      typeof data === 'boolean'
-    ) {
-      userData.preferences.sendSongScrobblingDataToLastFM = data;
-    } else if (
-      dataType === 'preferences.sendSongFavoritesDataToLastFM' &&
-      typeof data === 'boolean'
-    ) {
-      userData.preferences.sendSongFavoritesDataToLastFM = data;
-    } else if (
-      dataType === 'preferences.sendNowPlayingSongDataToLastFM' &&
-      typeof data === 'boolean'
-    ) {
-      userData.preferences.sendNowPlayingSongDataToLastFM = data;
-    } else if (dataType === 'preferences.enableDiscordRPC' && typeof data === 'boolean') {
-      userData.preferences.enableDiscordRPC = data;
-      if (!data) clearDiscordRpcActivity();
     } else if (dataType === 'preferences.saveVerboseLogs' && typeof data === 'boolean') {
       userData.preferences.saveVerboseLogs = data;
       toggleVerboseLogs(data);
-    } else if (dataType === 'customMusixmatchUserToken' && typeof data === 'string') {
-      const encryptedToken = encrypt(data);
-      userData.customMusixmatchUserToken = encryptedToken;
-    } else if (dataType === 'customLrcFilesSaveLocation' && typeof data === 'string') {
-      userData.customLrcFilesSaveLocation = data;
-    } else if (dataType === 'lastFmSessionData' && typeof data === 'object') {
-      userData.lastFmSessionData = data as LastFMSessionData;
     } else if (dataType === 'storageMetrics' && typeof data === 'object') {
       userData.storageMetrics = data as StorageMetrics;
     } else
@@ -375,20 +253,6 @@ export const setSongsData = (updatedSongs: SavableSongData[]) => {
   songStore.set('songs', updatedSongs);
 };
 
-// ? PALETTE DATA GETTERS AND SETTERS
-
-export const getPaletteData = () => {
-  if (Array.isArray(cachedPaletteData) && cachedPaletteData.length !== 0) {
-    return cachedPaletteData;
-  }
-  return paletteStore.get('palettes', PALETTE_DATA_TEMPLATE) as PaletteData[];
-};
-
-export const setPaletteData = (updatedPalette: PaletteData[]) => {
-  cachedPaletteData = updatedPalette;
-  paletteStore.set('palettes', updatedPalette);
-};
-
 // ? ARTIST DATA GETTERS AND SETTERS
 
 export const getArtistsData = () => {
@@ -415,20 +279,6 @@ export const getAlbumsData = () => {
 export const setAlbumsData = (updatedAlbums: SavableAlbum[]) => {
   cachedAlbumsData = updatedAlbums;
   albumStore.set('albums', updatedAlbums);
-};
-
-// ? GENRE DATA GETTERS AND SETTERS
-
-export const getGenresData = () => {
-  if (cachedGenresData && cachedGenresData.length !== 0) {
-    return cachedGenresData;
-  }
-  return genreStore.get('genres', []) as SavableGenre[];
-};
-
-export const setGenresData = (updatedGenres: SavableGenre[]) => {
-  cachedGenresData = updatedGenres;
-  genreStore.set('genres', updatedGenres);
 };
 
 // ? SONG LISTENING DATA GETTERS AND SETTERS
@@ -500,7 +350,8 @@ export const setListeningData = (data: SongListeningData) => {
       results[i].listens = data.listens;
       results[i].seeks = data.seeks;
 
-      break;
+      saveListeningData(results);
+      return dataUpdateEvent('songs/listeningData');
     }
   }
 
@@ -524,7 +375,7 @@ export const getPlaylistData = (playlistIds = [] as string[]) => {
     }
     return results;
   }
-  return playlistDataStore.get('playlists', []) as Playlist[];
+  return [];
 };
 
 export const setPlaylistData = (updatedPlaylists: SavablePlaylist[]) => {
@@ -613,14 +464,12 @@ export const resetAppCache = () => {
   cachedSongsData = [];
   cachedArtistsData = [];
   cachedAlbumsData = [];
-  cachedGenresData = [];
-  cachedPlaylistsData = [...PLAYLIST_DATA_TEMPLATE];
+  cachedPlaylistsData = [];
   cachedUserData = { ...USER_DATA_TEMPLATE };
   songStore.store = { version, songs: [] };
   artistStore.store = { version, artists: [] };
   albumStore.store = { version, albums: [] };
-  genreStore.store = { version, genres: [] };
   userDataStore.store = { version, userData: USER_DATA_TEMPLATE };
-  playlistDataStore.store = { version, playlists: PLAYLIST_DATA_TEMPLATE };
+  playlistDataStore.store = { version, playlists: [] };
   logger.info(`In-app cache reset successfully.`);
 };

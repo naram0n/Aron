@@ -21,7 +21,6 @@ const MusicFolderInfoPage = () => {
   const multipleSelectionsData = useStore(store, (state) => state.multipleSelectionsData);
   const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
   const sortingStates = useStore(store, (state) => state.localStorage.sortingStates);
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const {
     updateCurrentlyActivePageData,
@@ -92,8 +91,7 @@ const MusicFolderInfoPage = () => {
             event.dataType === 'songs/artworks' ||
             event.dataType === 'songs/deletedSong' ||
             event.dataType === 'songs/newSong' ||
-            event.dataType === 'songs/updatedSong' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
+            event.dataType === 'songs/updatedSong'
           )
             fetchFolderSongs();
         }
@@ -256,7 +254,6 @@ const MusicFolderInfoPage = () => {
                     <Song
                       key={index}
                       index={index}
-                      isIndexingSongs={preferences.isSongIndexingEnabled}
                       onPlayClick={handleSongPlayBtnClick}
                       selectAllHandler={selectAllHandler}
                       {...song}

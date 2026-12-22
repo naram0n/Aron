@@ -42,7 +42,6 @@ export const resolveSeparateArtists = async (
       } else
         newArtists.push({
           artistId: generateRandomId(),
-          isAFavorite: false,
           name: artistName,
           songs: selectedArtist?.songs,
           artworkName: selectedArtist.artworkName,

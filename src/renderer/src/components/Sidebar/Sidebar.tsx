@@ -17,13 +17,6 @@ const Sidebar = memo(() => {
   const linkData = useMemo(
     () => [
       {
-        id: 'Home',
-        parentClassName: 'home active',
-        icon: 'home',
-        content: t('sideBar.home'),
-        isActive: true
-      },
-      {
         id: 'Search',
         parentClassName: 'search',
         icon: 'search',
@@ -32,10 +25,10 @@ const Sidebar = memo(() => {
       },
       {
         id: 'Songs',
-        parentClassName: 'songs',
+        parentClassName: 'songs active',
         icon: 'music_note',
         content: t('common.song_other'),
-        isActive: false
+        isActive: true
       },
       {
         id: 'Playlists',
@@ -63,13 +56,6 @@ const Sidebar = memo(() => {
         parentClassName: 'albums',
         icon: 'album',
         content: t('common.album_other'),
-        isActive: false
-      },
-      {
-        id: 'Genres',
-        parentClassName: 'genres',
-        icon: 'track_changes',
-        content: t('common.genre_other'),
         isActive: false
       },
       {

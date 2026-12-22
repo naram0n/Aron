@@ -21,7 +21,6 @@ const SongSearchResultsContainer = (props: Props) => {
     store,
     (state) => state.multipleSelectionsData.isEnabled
   );
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const { toggleMultipleSelections, changeCurrentActivePage, createQueue, playSong } =
     useContext(AppUpdateContext);
@@ -46,7 +45,6 @@ const SongSearchResultsContainer = (props: Props) => {
                   <Song
                     key={song.songId}
                     index={index}
-                    isIndexingSongs={preferences?.isSongIndexingEnabled}
                     title={song.title}
                     artists={song.artists}
                     album={song.album}
@@ -54,7 +52,6 @@ const SongSearchResultsContainer = (props: Props) => {
                     duration={song.duration}
                     songId={song.songId}
                     path={song.path}
-                    isAFavorite={song.isAFavorite}
                     year={song.year}
                     isBlacklisted={song.isBlacklisted}
                     onPlayClick={handleSongPlayBtnClick}
@@ -64,7 +61,7 @@ const SongSearchResultsContainer = (props: Props) => {
             })
             .filter((song) => song !== undefined)
         : [],
-    [handleSongPlayBtnClick, preferences?.isSongIndexingEnabled, noOfVisibleSongs, songs]
+    [handleSongPlayBtnClick, noOfVisibleSongs, songs]
   );
 
   return (

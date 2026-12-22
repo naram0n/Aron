@@ -215,7 +215,7 @@ const MusicFoldersPage = () => {
                       ...currentData,
                       sortingOrder: e.currentTarget.value as ArtistSortTypes
                     }));
-                    setSortingOrder(e.currentTarget.value as GenreSortTypes);
+                    setSortingOrder(e.currentTarget.value as FolderSortTypes);
                   }}
                 />
               </div>

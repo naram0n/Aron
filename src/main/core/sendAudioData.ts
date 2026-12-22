@@ -6,11 +6,8 @@ import { getArtistsData, getSongsData } from '../filesystem';
 import { getSongArtworkPath, resolveSongFilePath } from '../fs/resolveFilePaths';
 import logger from '../logger';
 import getArtistInfoFromNet from './getArtistInfoFromNet';
-import { addToSongsHistory } from './addToSongsHistory';
 import updateSongListeningData from './updateSongListeningData';
-// import { setDiscordRpcActivity } from '../other/discordRPC';
 import { setCurrentSongPath } from '../main';
-import { getSelectedPaletteData } from '../other/generatePalette';
 
 const IS_DEVELOPMENT = !app.isPackaged || process.env.NODE_ENV === 'development';
 
@@ -77,7 +74,6 @@ const sendAudioData = async (audioId: string): Promise<AudioPlayerData> => {
               ? metadata.common.picture[0].data
               : undefined;
 
-            addToSongsHistory(song.songId);
             const songArtists = getRelevantArtistData(song.artists);
 
             const data: AudioPlayerData = {
@@ -89,24 +85,13 @@ const sendAudioData = async (audioId: string): Promise<AudioPlayerData> => {
               artworkPath: getSongArtworkPath(song.songId, song.isArtworkAvailable).artworkPath,
               path: resolveSongFilePath(song.path),
               songId: song.songId,
-              isAFavorite: song.isAFavorite,
               album: song.album,
-              paletteData: getSelectedPaletteData(song.paletteId),
               isKnownSource: true,
               isBlacklisted: isSongBlacklisted(song.songId, song.path)
             };
 
             updateSongListeningData(song.songId, 'listens', 1);
 
-            // const now = Date.now();
-            // setDiscordRpcActivity({
-            //   details: `Listening to '${data.title}'`,
-            //   state: `By ${data.artists?.map((artist) => artist.name).join(', ')}`,
-            //   largeImageKey: 'nora_logo',
-            //   smallImageKey: 'song_artwork',
-            //   startTimestamp: now,
-            //   endTimestamp: now + data.duration * 1000
-            // });
             setCurrentSongPath(song.path);
             return data;
             // returnlogger.debug(`total : ${console.timeEnd('total')}`);

@@ -9,16 +9,13 @@ import albumCoverImage from '../../renderer/src/assets/images/webp/album_cover_d
 import songCoverImage from '../../renderer/src/assets/images/webp/song_cover_default.webp?asset';
 import artistCoverImage from '../../renderer/src/assets/images/webp/artist_cover_default.webp?asset';
 import playlistCoverImage from '../../renderer/src/assets/images/webp/playlist_cover_default.webp?asset';
-import favoritesPlaylistCoverImage from '../../renderer/src/assets/images/webp/favorites-playlist-icon.webp?asset';
-import historyPlaylistCoverImage from '../../renderer/src/assets/images/webp/history-playlist-icon.webp?asset';
 
 let timestamps = {
   songs: Date.now(),
   songArtworks: Date.now(),
   artistArtworks: Date.now(),
   albumArtworks: Date.now(),
-  playlistArtworks: Date.now(),
-  genreArtworks: Date.now()
+  playlistArtworks: Date.now()
 };
 
 export const resetArtworkCache = (type: keyof typeof timestamps | 'all') => {
@@ -29,8 +26,7 @@ export const resetArtworkCache = (type: keyof typeof timestamps | 'all') => {
       songArtworks: now,
       artistArtworks: now,
       albumArtworks: now,
-      playlistArtworks: now,
-      genreArtworks: now
+      playlistArtworks: now
     };
   } else timestamps[type] = now;
   return now;
@@ -125,32 +121,6 @@ export const getAlbumArtworkPath = (artworkName?: string, resetCache = false): A
   };
 };
 
-export const getGenreArtworkPath = (artworkName?: string, resetCache = false): ArtworkPaths => {
-  if (resetCache) resetArtworkCache('genreArtworks');
-
-  const timestampStr = `?ts=${timestamps.genreArtworks}`;
-
-  if (artworkName) {
-    return {
-      isDefaultArtwork: !artworkName,
-      artworkPath:
-        joinPath(DEFAULT_FILE_URL, DEFAULT_ARTWORK_SAVE_LOCATION, `${artworkName}`) + timestampStr,
-      optimizedArtworkPath:
-        joinPath(
-          DEFAULT_FILE_URL,
-          DEFAULT_ARTWORK_SAVE_LOCATION,
-          `${artworkName.replace(/\.webp^/, '-optimized.webp')}`
-        ) + timestampStr
-    };
-  }
-  const defaultPath = joinPath(DEFAULT_FILE_URL, songCoverImage);
-  return {
-    isDefaultArtwork: !artworkName,
-    artworkPath: defaultPath,
-    optimizedArtworkPath: defaultPath
-  };
-};
-
 export const getPlaylistArtworkPath = (
   playlistId: string,
   isArtworkAvailable: boolean,
@@ -160,15 +130,9 @@ export const getPlaylistArtworkPath = (
 
   const timestampStr = `?ts=${timestamps.playlistArtworks}`;
 
-  const artworkPath =
-    playlistId === 'History'
-      ? joinPath(DEFAULT_FILE_URL, historyPlaylistCoverImage) + timestampStr
-      : playlistId === 'Favorites'
-        ? joinPath(DEFAULT_FILE_URL, favoritesPlaylistCoverImage) + timestampStr
-        : isArtworkAvailable
-          ? joinPath(DEFAULT_FILE_URL, DEFAULT_ARTWORK_SAVE_LOCATION, `${playlistId}.webp`) +
-            timestampStr
-          : joinPath(DEFAULT_FILE_URL, playlistCoverImage) + timestampStr;
+  const artworkPath = isArtworkAvailable
+    ? joinPath(DEFAULT_FILE_URL, DEFAULT_ARTWORK_SAVE_LOCATION, `${playlistId}.webp`) + timestampStr
+    : joinPath(DEFAULT_FILE_URL, playlistCoverImage) + timestampStr;
   return {
     isDefaultArtwork: !isArtworkAvailable,
     artworkPath,

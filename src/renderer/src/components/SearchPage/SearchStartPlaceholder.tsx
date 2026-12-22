@@ -84,7 +84,6 @@ const SearchStartPlaceholder = (props: Props) => {
               searchResults.artists.length === 0 &&
               searchResults.albums.length === 0 &&
               searchResults.playlists.length === 0 &&
-              searchResults.genres.length === 0 &&
               searchInput.trim() === ''
                 ? 'mb-4 w-60 max-w-full'
                 : ''

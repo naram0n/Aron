@@ -5,7 +5,6 @@ import DefaultSongCover from '../../assets/images/webp/song_cover_default.webp';
 import Button from '../Button';
 import Img from '../Img';
 import UpNextSongPopup from '../SongsControlsContainer/UpNextSongPopup';
-import LyricsContainer from './containers/LyricsContainer';
 import SeekBarSlider from '../SeekBarSlider';
 import TitleBarContainer from './containers/TitleBarContainer';
 import VolumeSlider from '../VolumeSlider';
@@ -18,7 +17,6 @@ type MiniPlayerProps = {
 
 export default function MiniPlayer(props: MiniPlayerProps) {
   const isCurrentSongPlaying = useStore(store, (state) => state.player.isCurrentSongPlaying);
-  const isAFavorite = useStore(store, (state) => state.currentSongData.isAFavorite);
   const currentSongData = useStore(store, (state) => state.currentSongData);
   const isMuted = useStore(store, (state) => state.player.volume.isMuted);
   const preferences = useStore(store, (state) => state.localStorage.preferences);
@@ -28,7 +26,6 @@ export default function MiniPlayer(props: MiniPlayerProps) {
     updatePlayerType,
     handleSkipBackwardClick,
     handleSkipForwardClick,
-    toggleIsFavorite,
     toggleMutedState
   } = useContext(AppUpdateContext);
 
@@ -38,14 +35,9 @@ export default function MiniPlayer(props: MiniPlayerProps) {
 
   const [isNextSongPopupVisible, setIsNextSongPopupVisible] = useState(false);
 
-  const [isLyricsVisible, setIsLyricsVisible] = useState(false);
-
   const manageKeyboardShortcuts = useCallback(
     (e: KeyboardEvent) => {
-      if (e.ctrlKey) {
-        if (e.key === 'l') setIsLyricsVisible((prevState) => !prevState);
-        if (e.key === 'n') updatePlayerType('normal');
-      }
+      if (e.ctrlKey && e.key === 'n') updatePlayerType('normal');
     },
     [updatePlayerType]
   );
@@ -76,43 +68,16 @@ export default function MiniPlayer(props: MiniPlayerProps) {
           fallbackSrc={DefaultSongCover}
           loading="eager"
           alt="Song Cover"
-          className={`h-full w-full object-cover transition-[filter] delay-100 duration-200 ease-in-out group-focus-within:blur-[2px] group-focus-within:brightness-75 group-hover:blur-[2px] group-hover:brightness-75 group-focus:blur-[4px] group-focus:brightness-75 ${
-            isLyricsVisible ? '!blur-[1rem] !brightness-[.25]' : ''
-          } ${!isCurrentSongPlaying ? 'blur-[1rem] brightness-75' : 'blur-0 brightness-100'}`}
+          className={`h-full w-full object-cover transition-[filter] delay-100 duration-200 ease-in-out group-focus-within:blur-[2px] group-focus-within:brightness-75 group-hover:blur-[2px] group-hover:brightness-75 group-focus:blur-[4px] group-focus:brightness-75 ${!isCurrentSongPlaying ? 'blur-[1rem] brightness-75' : 'blur-0 brightness-100'}`}
         />
       </div>
-      <LyricsContainer isLyricsVisible={isLyricsVisible} />
-      <div
-        className={`container absolute top-0 flex h-full flex-col items-center justify-between overflow-hidden ${
-          !isLyricsVisible &&
-          'bg-[linear-gradient(180deg,_rgba(2,_0,_36,_0)_0%,_rgba(33,_34,_38,_0.9)_90%)]'
-        }`}
-      >
-        <TitleBarContainer isLyricsVisible={isLyricsVisible} />
+      <div className="container absolute top-0 flex h-full flex-col items-center justify-between overflow-hidden bg-[linear-gradient(180deg,_rgba(2,_0,_36,_0)_0%,_rgba(33,_34,_38,_0.9)_90%)]">
+        <TitleBarContainer />
         <div
           className={`song-controls-container delay-50 absolute left-1/2 top-[45%] flex h-fit -translate-x-1/2 -translate-y-1/2 items-center justify-center !bg-[transparent] shadow-none transition-[visibility,opacity] dark:!bg-[transparent] ${
             !isCurrentSongPlaying ? 'visible opacity-100' : 'invisible opacity-0'
           }`}
         >
-          <Button
-            className={`favorite-btn !m-0 h-fit -translate-x-4 cursor-pointer !rounded-none !border-0 !bg-[transparent] !p-0 text-font-color-white outline-1 outline-offset-1 transition-transform after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:bg-font-color-highlight after:opacity-0 after:transition-opacity focus-visible:!outline dark:!bg-[transparent] dark:text-font-color-white dark:after:bg-dark-font-color-highlight ${
-              isAFavorite && 'after:opacity-100'
-            }`}
-            iconClassName={`!text-xl ${
-              isAFavorite
-                ? 'meterial-icons-round !text-dark-background-color-3'
-                : 'material-icons-round-outlined'
-            }`}
-            isDisabled={!currentSongData.isKnownSource}
-            tooltipLabel={
-              currentSongData.isKnownSource
-                ? t('player.likeDislike')
-                : t('player.likeDislikeDisabled')
-            }
-            clickHandler={() => currentSongData.isKnownSource && toggleIsFavorite(!isAFavorite)}
-            iconName="favorite"
-            removeFocusOnClick
-          />
           <Button
             className="skip-backward-btn !mr-0 ml-4 h-fit -translate-x-4 cursor-pointer !rounded-none !border-0 !bg-[transparent] !p-0 text-font-color-white outline-1 outline-offset-1 transition-transform focus-visible:!outline dark:!bg-[transparent] dark:text-font-color-white"
             tooltipLabel={t('player.prevSong')}
@@ -137,24 +102,8 @@ export default function MiniPlayer(props: MiniPlayerProps) {
             iconName="skip_next"
             removeFocusOnClick
           />
-          <Button
-            className={`lyrics-btn !m-0 h-fit translate-x-4 cursor-pointer !rounded-none !border-0 !bg-[transparent] !p-0 text-font-color-white outline-1 outline-offset-1 transition-transform after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:bg-font-color-highlight after:opacity-0 after:transition-opacity focus-visible:!outline dark:!bg-[transparent] dark:text-font-color-white dark:after:bg-dark-font-color-highlight ${
-              isLyricsVisible && '!text-dark-background-color-3 after:opacity-100'
-            }`}
-            iconClassName="!text-xl"
-            clickHandler={() => setIsLyricsVisible((prevState) => !prevState)}
-            iconName="notes"
-            tooltipLabel={t('player.lyrics')}
-            removeFocusOnClick
-          />
         </div>
-        <div
-          className={`song-info-container group/info flex h-1/2 w-full flex-col items-center justify-center px-4 text-center text-font-color-white transition-[visibility,opacity] ${
-            isLyricsVisible
-              ? 'invisible opacity-0 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
-              : ''
-          } ${!isCurrentSongPlaying ? '!visible !opacity-100' : ''}`}
-        >
+        <div className="song-info-container group/info flex h-1/2 w-full flex-col items-center justify-center px-4 text-center text-font-color-white">
           <div className="relative flex w-full flex-col items-center justify-center text-font-color-highlight transition-[filter,opacity] delay-200 group-focus-within/info:pointer-events-none group-focus-within/info:opacity-50 group-focus-within/info:blur-sm group-focus-within/info:delay-0 group-hover/info:pointer-events-none group-hover/info:opacity-50 group-hover/info:blur-sm">
             <div
               className="song-title max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-xl font-medium"

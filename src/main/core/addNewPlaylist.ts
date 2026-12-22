@@ -58,7 +58,7 @@ const addNewPlaylist = async (
       playlist: { ...newPlaylist, artworkPaths: newPlaylistArtworkPaths }
     };
   }
-  logger.error(`Failed to add a song to the favorites. Playlist is not an array.`, {
+  logger.error(`Failed to create a playlist. Playlist data is not an array.`, {
     playlistsType: typeof playlists
   });
   return { success: false };

@@ -8,7 +8,7 @@ import Img from '../Img';
 import Button from '../Button';
 
 export interface MostRelevantResultProp {
-  resultType: 'artist' | 'song' | 'album' | 'playlist' | 'genre';
+  resultType: 'artist' | 'song' | 'album' | 'playlist';
   title: string;
   id: string;
   infoType1?: string;
@@ -58,14 +58,6 @@ export const MostRelevantResult = (props: MostRelevantResultProp) => {
     [changeCurrentActivePage]
   );
 
-  const goToGenreInfoPage = useCallback(
-    (genreId: string) =>
-      changeCurrentActivePage('GenreInfo', {
-        genreId
-      }),
-    [changeCurrentActivePage]
-  );
-
   return (
     <div
       className={`result appear-from-bottom group most-relevant-${resultType.toLowerCase()} active mr-4 grid h-40 w-fit min-w-[20rem] max-w-md cursor-pointer grid-cols-[10rem_1fr] items-center rounded-lg bg-background-color-2 py-3 pl-3 pr-4 hover:bg-background-color-3 dark:bg-dark-background-color-2 dark:hover:bg-dark-background-color-3`}
@@ -78,7 +70,6 @@ export const MostRelevantResult = (props: MostRelevantResultProp) => {
         if (resultType === 'song') return goToSongInfoPage(id);
         if (resultType === 'artist') return goToArtistInfoPage(title, id);
         if (resultType === 'album') return goToAlbumInfoPage(id);
-        if (resultType === 'genre') return goToGenreInfoPage(id);
 
         return undefined;
       }}

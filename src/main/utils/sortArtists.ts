@@ -27,14 +27,6 @@ export default <T extends (Artist | SavableArtist)[]>(data: T, sortType?: Artist
       return sortAtoZ(data).sort((a, b) =>
         a.songs.length > b.songs.length ? 1 : a.songs.length < b.songs.length ? -1 : 0
       );
-    if (sortType === 'mostLovedAscending')
-      return sortAtoZ(data).sort((a, b) =>
-        a.isAFavorite > b.isAFavorite ? 1 : a.isAFavorite < b.isAFavorite ? -1 : 0
-      );
-    if (sortType === 'mostLovedDescending')
-      return sortAtoZ(data).sort((a, b) =>
-        a.isAFavorite < b.isAFavorite ? 1 : a.isAFavorite > b.isAFavorite ? -1 : 0
-      );
   }
   return data;
 };

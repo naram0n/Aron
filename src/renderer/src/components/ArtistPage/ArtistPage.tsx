@@ -26,20 +26,7 @@ const artistSortOptions: DropdownOption<ArtistSortTypes>[] = [
   {
     label: i18n.t('sortTypes.noOfSongsAscending'),
     value: 'noOfSongsAscending'
-  },
-  {
-    label: i18n.t('sortTypes.mostLovedDescending'),
-    value: 'mostLovedDescending'
-  },
-  {
-    label: i18n.t('sortTypes.mostLovedAscending'),
-    value: 'mostLovedAscending'
   }
-];
-
-const artistFilterOptions: DropdownOption<ArtistFilterTypes>[] = [
-  { label: i18n.t('filterTypes.notSelected'), value: 'notSelected' },
-  { label: i18n.t('filterTypes.favorites'), value: 'favorites' }
 ];
 
 const MIN_ITEM_WIDTH = 175;
@@ -61,18 +48,17 @@ const ArtistPage = () => {
   const [sortingOrder, setSortingOrder] = useState<ArtistSortTypes>(
     currentlyActivePage?.data?.sortingOrder || sortingStates?.artistsPage || 'aToZ'
   );
-  const [filteringOrder, setFilteringOrder] = useState<ArtistFilterTypes>('notSelected');
 
   const fetchArtistsData = useCallback(
     () =>
-      window.api.artistsData.getArtistData([], sortingOrder, filteringOrder).then((res) => {
+      window.api.artistsData.getArtistData([], sortingOrder).then((res) => {
         if (res && Array.isArray(res)) {
           if (res.length > 0) return setArtistsData(res);
           return setArtistsData([]);
         }
         return undefined;
       }),
-    [filteringOrder, sortingOrder]
+    [sortingOrder]
   );
 
   useEffect(() => {
@@ -82,7 +68,6 @@ const ArtistPage = () => {
         const dataEvents = (e as DetailAvailableEvent<DataUpdateEvent[]>).detail;
         for (let i = 0; i < dataEvents.length; i += 1) {
           const event = dataEvents[i];
-          if (event.dataType === 'artists/likes' && event.dataType.length > 1) fetchArtistsData();
           if (event.dataType === 'artists') fetchArtistsData();
         }
       }
@@ -141,19 +126,6 @@ const ArtistPage = () => {
                 className="select-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
                 iconName={isMultipleSelectionEnabled ? 'remove_done' : 'checklist'}
                 clickHandler={() => toggleMultipleSelections(!isMultipleSelectionEnabled, 'artist')}
-              />
-              <Dropdown
-                name="artistPageFilterDropdown"
-                type={`${t('common.filterBy')} :`}
-                value={filteringOrder}
-                options={artistFilterOptions}
-                onChange={(e) => {
-                  updateCurrentlyActivePageData((currentPageData) => ({
-                    ...currentPageData,
-                    filteringOrder: e.currentTarget.value as ArtistFilterTypes
-                  }));
-                  setFilteringOrder(e.currentTarget.value as ArtistFilterTypes);
-                }}
               />
               <Dropdown
                 name="artistsSortDropdown"

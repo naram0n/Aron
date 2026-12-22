@@ -53,7 +53,7 @@ const checkFolderForContentModifications = async (
       supportedMusicExtensions.includes(path.extname(filename));
     const isADeletedSong = songs.some((song) => song.path === songPath);
 
-    if (isNewlyAddedSong) return tryToParseSong(songPath, false, true);
+    if (isNewlyAddedSong) return tryToParseSong(songPath);
     if (isADeletedSong) return tryToRemoveSongFromLibrary(folderPath, filename, abortSignal);
   }
   return undefined;

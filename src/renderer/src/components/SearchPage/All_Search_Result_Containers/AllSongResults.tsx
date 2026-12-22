@@ -12,7 +12,6 @@ type Props = { songData: SongData[] };
 
 const AllSongResults = (prop: Props) => {
   const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const { createQueue, playSong } = useContext(AppUpdateContext);
 
@@ -53,7 +52,6 @@ const AllSongResults = (prop: Props) => {
                 <Song
                   key={index}
                   index={index}
-                  isIndexingSongs={preferences?.isSongIndexingEnabled}
                   onPlayClick={handleSongPlayBtnClick}
                   selectAllHandler={selectAllHandler}
                   {...song}

@@ -11,18 +11,16 @@ import {
   setArtistsData,
   setPlaylistData,
   setAlbumsData,
-  setGenresData,
   setBlacklist,
   saveListeningData,
   saveUserData,
-  setPaletteData
+  removeBuiltInPlaylists
 } from '../filesystem';
 
 const requiredItemsForImport = [
   'songs.json',
   'artists.json',
   'playlists.json',
-  'genres.json',
   'albums.json',
   'userData.json',
   'song_covers'
@@ -44,12 +42,6 @@ const importRequiredData = async (importDir: string) => {
     });
     const songData: SavableSongData[] = JSON.parse(songDataString).songs;
 
-    // PALETTE DATA
-    const paletteDataString = await fs.readFile(path.join(importDir, 'palettes.json'), {
-      encoding: 'utf-8'
-    });
-    const paletteData: PaletteData[] = JSON.parse(paletteDataString).palettes;
-
     // ARTIST DATA
     const artistDataString = await fs.readFile(path.join(importDir, 'artists.json'), {
       encoding: 'utf-8'
@@ -68,12 +60,6 @@ const importRequiredData = async (importDir: string) => {
     });
     const albumData: SavableAlbum[] = JSON.parse(albumDataString).albums;
 
-    // GENRE DATA
-    const genreDataString = await fs.readFile(path.join(importDir, 'genres.json'), {
-      encoding: 'utf-8'
-    });
-    const genreData: SavableGenre[] = JSON.parse(genreDataString).genres;
-
     // USER DATA
     const userDataString = await fs.readFile(path.join(importDir, 'userData.json'), {
       encoding: 'utf-8'
@@ -85,11 +71,9 @@ const importRequiredData = async (importDir: string) => {
 
     // SAVING IMPORTED DATA
     setSongsData(songData);
-    setPaletteData(paletteData);
     setArtistsData(artistData);
-    setPlaylistData(playlistData);
+    setPlaylistData(removeBuiltInPlaylists(playlistData));
     setAlbumsData(albumData);
-    setGenresData(genreData);
     saveUserData(userData as UserData);
   } catch (error) {
     logger.error('Failed to copy required data from import destination', { error, importDir });

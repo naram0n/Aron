@@ -1,13 +1,11 @@
 import { getArtistsData } from '../filesystem';
 import { getArtistArtworkPath } from '../fs/resolveFilePaths';
 import logger from '../logger';
-import filterArtists from '../utils/filterArtists';
 import sortArtists from '../utils/sortArtists';
 
 const fetchArtistData = async (
   artistIdsOrNames: string[] = [],
   sortType?: ArtistSortTypes,
-  filterType?: ArtistFilterTypes,
   limit = 0
 ): Promise<Artist[]> => {
   if (artistIdsOrNames) {
@@ -32,8 +30,7 @@ const fetchArtistData = async (
         }
       }
 
-      if (sortType || filterType)
-        results = sortArtists(filterArtists(results, filterType), sortType);
+      if (sortType) results = sortArtists(results, sortType);
 
       const maxResults = limit || results.length;
 

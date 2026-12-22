@@ -77,7 +77,7 @@ const BlacklistSongConfrimPrompt = (props: { songIds: string[]; title?: string }
               .blacklistSongs(songIds)
               .then(() => {
                 if (isDoNotShowAgain)
-                  storage.preferences.setPreferences('isSongIndexingEnabled', isDoNotShowAgain);
+                  storage.preferences.setPreferences('doNotShowBlacklistSongConfirm', true);
                 changePromptMenuData(false);
                 return addNewNotifications([
                   {

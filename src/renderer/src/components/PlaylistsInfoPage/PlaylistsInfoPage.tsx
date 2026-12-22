@@ -1,4 +1,4 @@
-import { lazy, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
@@ -14,8 +14,6 @@ import VirtualizedList from '../VirtualizedList';
 import { useStore } from '@tanstack/react-store';
 import { store } from '@renderer/store';
 
-const SensitiveActionConfirmPrompt = lazy(() => import('../SensitiveActionConfirmPrompt'));
-
 const PlaylistInfoPage = () => {
   const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
   const queue = useStore(store, (state) => state.localStorage.queue);
@@ -23,10 +21,8 @@ const PlaylistInfoPage = () => {
     store,
     (state) => state.localStorage.sortingStates?.songsPage || 'addedOrder'
   );
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
   const {
     updateQueueData,
-    changePromptMenuData,
     addNewNotifications,
     createQueue,
     updateCurrentlyActivePageData,
@@ -99,8 +95,7 @@ const PlaylistInfoPage = () => {
           if (
             event.dataType === 'playlists/newSong' ||
             event.dataType === 'playlists/deletedSong' ||
-            event.dataType === 'blacklist/songBlacklist' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
+            event.dataType === 'blacklist/songBlacklist'
           )
             fetchPlaylistSongsData();
         }
@@ -126,34 +121,6 @@ const PlaylistInfoPage = () => {
   );
 
   const listItems = useMemo(() => [playlistData, ...playlistSongs], [playlistData, playlistSongs]);
-
-  const clearSongHistory = useCallback(() => {
-    changePromptMenuData(
-      true,
-      <SensitiveActionConfirmPrompt
-        title={t('settingsPage.confirmSongHistoryDeletion')}
-        content={t('settingsPage.songHistoryDeletionDisclaimer')}
-        confirmButton={{
-          label: t('settingsPage.clearHistory'),
-          clickHandler: () =>
-            window.api.audioLibraryControls
-              .clearSongHistory()
-              .then(
-                (res) =>
-                  res.success &&
-                  addNewNotifications([
-                    {
-                      id: 'queueCleared',
-                      duration: 5000,
-                      content: t('settingsPage.songHistoryDeletionSuccess')
-                    }
-                  ])
-              )
-              .catch((err) => console.error(err))
-        }}
-      />
-    );
-  }, [addNewNotifications, changePromptMenuData, t]);
 
   const addSongsToQueue = useCallback(() => {
     const validSongIds = playlistSongs
@@ -210,13 +177,6 @@ const PlaylistInfoPage = () => {
         title={playlistData.name}
         className="pr-4"
         buttons={[
-          {
-            label: t('settingsPage.clearHistory'),
-            iconName: 'clear',
-            clickHandler: clearSongHistory,
-            isVisible: playlistData.playlistId === 'History',
-            isDisabled: !(playlistData.songs && playlistData.songs.length > 0)
-          },
           {
             label: t('common.playAll'),
             iconName: 'play_arrow',
@@ -280,11 +240,9 @@ const PlaylistInfoPage = () => {
                 key={index}
                 // # Since the first element is the PlaylistInfoAndImgContainer, we need to subtract 1
                 index={index - 1}
-                isIndexingSongs={preferences.isSongIndexingEnabled}
                 onPlayClick={handleSongPlayBtnClick}
                 selectAllHandler={selectAllHandler}
                 {...item}
-                trackNo={undefined}
                 additionalContextMenuItems={[
                   {
                     label: t('playlistsPage.removeFromThisPlaylist'),

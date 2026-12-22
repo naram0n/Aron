@@ -37,15 +37,6 @@ const OtherSongControlsContainer = () => {
           },
           { label: '', isContextMenuItemSeperator: true, handlerFunction: () => true },
           {
-            label: t('settingsPage.equalizer'),
-            iconName: 'graphic_eq',
-            iconClassName: 'material-icons-round-outlined mr-2',
-            handlerFunction: () =>
-              changeCurrentActivePage('Settings', {
-                scrollToId: '#equalizer'
-              })
-          },
-          {
             label: t('player.adjustPlaybackSpeed'),
             iconName: 'avg_pace',
             iconClassName: 'material-icons-round-outlined mr-2',
@@ -97,7 +88,7 @@ const OtherSongControlsContainer = () => {
         } `}
         clickHandler={() =>
           currentlyActivePage.pageTitle === 'CurrentQueue'
-            ? changeCurrentActivePage('Home')
+            ? changeCurrentActivePage('Songs')
             : changeCurrentActivePage('CurrentQueue')
         }
       />

@@ -16,7 +16,7 @@ const NoSearchResultsContainer = (props: Props) => {
   const { t } = useTranslation();
 
   const { searchInput, searchResults, updateSearchInput } = props;
-  const { albums, artists, genres, playlists, songs } = searchResults;
+  const { albums, artists, playlists, songs } = searchResults;
 
   const availableSearchResultComponents = useMemo(
     () =>
@@ -40,7 +40,6 @@ const NoSearchResultsContainer = (props: Props) => {
         artists.length === 0 &&
         albums.length === 0 &&
         playlists.length === 0 &&
-        genres.length === 0 &&
         searchInput.trim() !== '' && (
           <div className="no-search-results-container active appear-from-bottom relative mt-16 flex w-full flex-col items-center justify-center text-center">
             <Img
@@ -50,7 +49,6 @@ const NoSearchResultsContainer = (props: Props) => {
                 artists.length === 0 &&
                 albums.length === 0 &&
                 playlists.length === 0 &&
-                genres.length === 0 &&
                 searchInput !== ''
                   ? 'mb-4 w-60 max-w-full'
                   : ''

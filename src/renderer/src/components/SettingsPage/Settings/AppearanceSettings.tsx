@@ -3,22 +3,17 @@
 
 import { type KeyboardEvent, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import storage from '../../../utils/localStorage';
 
 import Img from '../../Img';
 
 import HomeImgLight from '../../../assets/images/webp/home-skeleton-light.webp';
 import HomeImgDark from '../../../assets/images/webp/home-skeleton-dark.webp';
 import HomeImgLightDark from '../../../assets/images/webp/home-skeleton-light-dark.webp';
-import Checkbox from '../../Checkbox';
-import DynamicThemeSettings from './DynamicThemeSettings';
 import { useStore } from '@tanstack/react-store';
 import { store } from '@renderer/store';
 
 const ThemeSettings = () => {
   const userData = useStore(store, (state) => state.userData);
-  const currentSongData = useStore(store, (state) => state.currentSongData);
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const { t } = useTranslation();
 
@@ -141,22 +136,6 @@ const ThemeSettings = () => {
               </span>
             </label>
           </div>
-        </li>
-        <li className="secondary-container enable-image-based-dynamic-themes mb-4">
-          <div className="description">
-            {t('settingsPage.enableImageBasedDynamicThemesDescription')}
-          </div>
-          <Checkbox
-            id="toggleEnableImageBasedDynamicThemes"
-            isChecked={preferences?.enableImageBasedDynamicThemes}
-            checkedStateUpdateFunction={(state) =>
-              storage.preferences.setPreferences('enableImageBasedDynamicThemes', state)
-            }
-            labelContent={t('settingsPage.enableImageBasedDynamicThemes')}
-          />
-          {preferences?.enableImageBasedDynamicThemes && currentSongData.paletteData && (
-            <DynamicThemeSettings palette={currentSongData.paletteData} />
-          )}
         </li>
       </ul>
     </li>

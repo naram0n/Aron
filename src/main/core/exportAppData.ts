@@ -5,13 +5,11 @@ import { type OpenDialogOptions, app } from 'electron';
 import {
   getAlbumsData,
   getArtistsData,
-  getGenresData,
   getListeningData,
   getPlaylistData,
   getSongsData,
   getBlacklistData,
-  getUserData,
-  getPaletteData
+  getUserData
 } from '../filesystem';
 import { sendMessageToRenderer, showOpenDialog } from '../main';
 import logger from '../logger';
@@ -49,11 +47,6 @@ const exportAppData = async (localStorageData: string) => {
       filename: 'songs.json',
       dataString: JSON.stringify({ songs: getSongsData() })
     },
-    // PALETTE DATA
-    {
-      filename: 'palettes.json',
-      dataString: JSON.stringify({ palettes: getPaletteData() })
-    },
     // BLACKLIST DATA
     {
       filename: 'blacklist.json',
@@ -73,11 +66,6 @@ const exportAppData = async (localStorageData: string) => {
     {
       filename: 'albums.json',
       dataString: JSON.stringify({ albums: getAlbumsData() })
-    },
-    // GENRE DATA
-    {
-      filename: 'genres.json',
-      dataString: JSON.stringify({ genres: getGenresData() })
     },
     // USER DATA
     {

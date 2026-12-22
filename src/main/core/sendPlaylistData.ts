@@ -5,8 +5,7 @@ import sortPlaylists from '../utils/sortPlaylists';
 
 const sendPlaylistData = (
   playlistIds = [] as string[],
-  sortType?: PlaylistSortTypes,
-  onlyMutablePlaylists = false
+  sortType?: PlaylistSortTypes
 ): Playlist[] => {
   const playlists = getPlaylistData();
   if (playlistIds && playlists && Array.isArray(playlists)) {
@@ -21,13 +20,10 @@ const sendPlaylistData = (
       }
     }
     if (sortType) results = sortPlaylists(results, sortType);
-    const updatedResults: Playlist[] = results.map((x) => ({
+    return results.map((x) => ({
       ...x,
       artworkPaths: getPlaylistArtworkPath(x.playlistId, x.isArtworkAvailable)
     }));
-    return onlyMutablePlaylists
-      ? updatedResults.filter((result) => result.playlistId !== 'History')
-      : updatedResults;
   }
   return [];
 };

@@ -1,13 +1,11 @@
 import path from 'path';
 import NodeID3 from 'node-id3';
-import { parseSyncedLyricsFromAudioDataSource } from '../../common/parseLyrics';
-import { getAlbumsData, getArtistsData, getGenresData, getSongsData } from '../filesystem';
+import { getAlbumsData, getArtistsData, getSongsData } from '../filesystem';
 import {
   getAlbumArtworkPath,
   getSongArtworkPath,
   removeDefaultAppProtocolFromFilePath
 } from '../fs/resolveFilePaths';
-import { isLyricsSavePending } from '../saveLyricsToSong';
 import logger from '../logger';
 import { getSongsOutsideLibraryData } from '../main';
 import { isMetadataUpdatesPending } from '../updateSongId3Tags';
@@ -18,26 +16,6 @@ const { metadataEditingSupportedExtensions } = appPreferences;
 
 const getSongId3Tags = (songPath: string) => NodeID3.Promise.read(songPath, { noRaw: true });
 
-const getUnsynchronizedLyricsFromSongID3Tags = (songID3Tags: NodeID3.Tags) => {
-  const { unsynchronisedLyrics } = songID3Tags;
-
-  if (unsynchronisedLyrics) return unsynchronisedLyrics.text;
-
-  return undefined;
-};
-
-const getSynchronizedLyricsFromSongID3Tags = (songID3Tags: NodeID3.Tags) => {
-  const { synchronisedLyrics } = songID3Tags;
-
-  if (Array.isArray(synchronisedLyrics) && synchronisedLyrics.length > 0) {
-    const syncedLyricsData = synchronisedLyrics[synchronisedLyrics.length - 1];
-    const parsedSyncedLyrics = parseSyncedLyricsFromAudioDataSource(syncedLyricsData);
-
-    return parsedSyncedLyrics?.unparsedLyrics;
-  }
-  return undefined;
-};
-
 const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Promise<SongTags> => {
   logger.debug(`Requested song ID3 tags for a song`, { songIdOrPath, isKnownSource });
 
@@ -47,7 +25,6 @@ const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Prom
     const songs = getSongsData();
     const artists = getArtistsData();
     const albums = getAlbumsData();
-    const genres = getGenresData();
     if (songs.length > 0) {
       for (let i = 0; i < songs.length; i += 1) {
         if (songs[i].songId === songId) {
@@ -68,9 +45,6 @@ const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Prom
                 song.albumArtists?.some((x) => x.artistId === artist.artistId)
               )
             : undefined;
-          const songGenres = song.genres
-            ? genres.filter((artist) => song.genres?.some((x) => x.genreId === artist.genreId))
-            : undefined;
           const songTags = await getSongId3Tags(song.path);
           if (songTags) {
             const title = song.title ?? songTags.title ?? 'Unknown Title';
@@ -86,11 +60,6 @@ const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Prom
                 name: artist.trim(),
                 artistId: undefined
               }));
-            const tagGenres =
-              songGenres ??
-              songTags.genre
-                ?.split(',')
-                .map((genre) => ({ genreId: undefined, name: genre.trim() }));
             const trackNumber =
               song.trackNo ?? (Number(songTags.trackNumber?.split('/').shift()) || undefined);
 
@@ -111,15 +80,11 @@ const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Prom
                       albumId: undefined
                     }
                   : undefined,
-              genres: tagGenres,
               releasedYear: Number(songTags.year) || undefined,
               composer: songTags.composer,
-              synchronizedLyrics: getSynchronizedLyricsFromSongID3Tags(songTags),
-              unsynchronizedLyrics: getUnsynchronizedLyricsFromSongID3Tags(songTags),
               artworkPath: getSongArtworkPath(song.songId, song.isArtworkAvailable).artworkPath,
               duration: song.duration,
               trackNumber,
-              isLyricsSavePending: isLyricsSavePending(song.path),
               isMetadataSavePending: isMetadataUpdatesPending(song.path)
             };
             return res;
@@ -154,11 +119,8 @@ const sendSongID3Tags = async (songIdOrPath: string, isKnownSource = true): Prom
                   title: songTags.album ?? 'Unknown Album'
                 }
               : undefined,
-            genres: songTags.genre ? [{ name: songTags.genre }] : undefined,
             releasedYear: Number(songTags.year) || undefined,
             composer: songTags.composer,
-            synchronizedLyrics: getSynchronizedLyricsFromSongID3Tags(songTags),
-            unsynchronizedLyrics: getUnsynchronizedLyricsFromSongID3Tags(songTags),
             artworkPath: songOutsideLibraryData.artworkPath,
             duration: songOutsideLibraryData.duration
           };

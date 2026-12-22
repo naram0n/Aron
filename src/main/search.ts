@@ -2,7 +2,6 @@ import { default as stringSimilarity, ReturnTypeEnums } from 'didyoumean2';
 import {
   getAlbumsData,
   getArtistsData,
-  getGenresData,
   getSongsData,
   getPlaylistData,
   getUserData,
@@ -148,34 +147,6 @@ const getPlaylistSearchResults = (
   return [];
 };
 
-const getGenreSearchResults = (
-  genres: SavableGenre[],
-  keyword: string,
-  filter: SearchFilters,
-  isPredictiveSearchEnabled = true
-): Genre[] => {
-  if (Array.isArray(genres) && genres.length > 0 && (filter === 'Genres' || filter === 'All')) {
-    let returnValue: SavableGenre[] = [];
-
-    if (isPredictiveSearchEnabled)
-      returnValue = stringSimilarity(keyword, genres as unknown as Record<string, unknown>[], {
-        caseSensitive: false,
-        matchPath: ['name'],
-        returnType: ReturnTypeEnums.ALL_SORTED_MATCHES
-      }) as unknown as SavableGenre[];
-
-    if (returnValue.length === 0) {
-      returnValue = genres.filter((genre) => new RegExp(keyword, 'gim').test(genre.name));
-    }
-
-    return returnValue.map((x) => ({
-      ...x,
-      artworkPaths: getAlbumArtworkPath(x.artworkName)
-    }));
-  }
-  return [];
-};
-
 let recentSearchesTimeoutId: NodeJS.Timeout;
 const search = (
   filter: SearchFilters,
@@ -186,7 +157,6 @@ const search = (
   const songsData = getSongsData();
   const artistsData = getArtistsData();
   const albumsData = getAlbumsData();
-  const genresData = getGenresData();
   const playlistData = getPlaylistData();
 
   const keywords = value.split(';');
@@ -195,7 +165,6 @@ const search = (
   let artists: Artist[] = [];
   let albums: Album[] = [];
   let playlists: Playlist[] = [];
-  let genres: Genre[] = [];
 
   for (const keyword of keywords) {
     const songsResults = getSongSearchResults(
@@ -222,25 +191,16 @@ const search = (
       filter,
       isIsPredictiveSearchEnabled
     );
-    const genresResults = getGenreSearchResults(
-      genresData,
-      keyword,
-      filter,
-      isIsPredictiveSearchEnabled
-    );
-
     songs.push(...songsResults);
     artists.push(...artistsResults);
     albums.push(...albumsResults);
     playlists.push(...playlistsResults);
-    genres.push(...genresResults);
   }
 
   songs = filterUniqueObjects(songs, 'songId');
   artists = filterUniqueObjects(artists, 'artistId');
   albums = filterUniqueObjects(albums, 'albumId');
   playlists = filterUniqueObjects(playlists, 'playlistId');
-  genres = filterUniqueObjects(genres, 'genreId');
 
   logger.debug(`Searching for results.`, {
     keyword: value,
@@ -250,8 +210,7 @@ const search = (
     songsResults: songs.length,
     artistsResults: artists.length,
     albumsResults: albums.length,
-    playlistsResults: playlists.length,
-    genresResults: genres.length
+    playlistsResults: playlists.length
   });
 
   if (updateSearchHistory) {
@@ -272,13 +231,7 @@ const search = (
   }
 
   const availableResults: string[] = [];
-  if (
-    songs.length === 0 &&
-    artists.length === 0 &&
-    albums.length === 0 &&
-    playlists.length === 0 &&
-    genres.length === 0
-  ) {
+  if (songs.length === 0 && artists.length === 0 && albums.length === 0 && playlists.length === 0) {
     let input = value;
     while (availableResults.length < 5 && input.length > 0) {
       input = input.substring(0, input.length - 1);
@@ -300,7 +253,6 @@ const search = (
     artists,
     albums,
     playlists,
-    genres,
     availableResults
   };
 };

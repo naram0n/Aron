@@ -111,8 +111,3 @@ linux:
   synopsis: 'An elegant music player built using Electron and React. Inspired by Oto Music for Android by Piyush Mamidwar.'
 
 npmRebuild: true
-
-protocols:
-  name: aron-protocol
-  schemes:
-    - aron

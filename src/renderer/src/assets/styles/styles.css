@@ -321,10 +321,6 @@ input[type='range']:active::-webkit-slider-thumb {
   transform: scale(1.2);
 }
 
-#miniPlayerLyricsContainer::-webkit-scrollbar {
-  display: none !important;
-}
-
 /* ? CHECKBOX STYLING */
 input[type='checkbox']:checked ~ .checkmark .icon {
   opacity: 1;

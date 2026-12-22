@@ -14,9 +14,7 @@ import SongNameInput from './input_containers/SongNameInput';
 import SongYearInput from './input_containers/SongYearInput';
 import SongArtistsInput from './input_containers/SongArtistsInput';
 import SongAlbumInput from './input_containers/SongAlbumInput';
-import SongGenresInput from './input_containers/SongGenresInput';
 import SongComposerInput from './input_containers/SongComposerInput';
-import SongLyricsEditorInput from './input_containers/SongLyricsEditorInput';
 import SongTrackNumberInput from './input_containers/SongTrackNumberInput';
 import SongAlbumArtistsInput from './input_containers/SongAlbumArtistInput';
 
@@ -31,7 +29,6 @@ const ResetTagsToDefaultPrompt = lazy(() => import('./ResetTagsToDefaultPrompt')
 export interface MetadataKeywords {
   albumKeyword?: string;
   artistKeyword?: string;
-  genreKeyword?: string;
 }
 
 type ArtistResult = {
@@ -48,8 +45,6 @@ type AlbumResult = {
   artists?: string[];
   artworkPath?: string;
 };
-
-type GenreResult = { genreId?: string; name: string; artworkPath?: string };
 
 const { metadataEditingSupportedExtensions } = appPreferences;
 
@@ -82,9 +77,6 @@ function SongTagsEditingPage() {
 
   const [albumArtistKeyword, setAlbumArtistKeyword] = useState('');
   const [albumArtistResults, setAlbumArtistResults] = useState<ArtistResult[]>([]);
-
-  const [genreKeyword, setGenreKeyword] = useState('');
-  const [genreResults, setGenreResults] = useState<GenreResult[]>([]);
 
   const [isMetadataUpdatesPending, setIsMetadataUpdatesPending] = useState(false);
 
@@ -224,29 +216,6 @@ function SongTagsEditingPage() {
     } else setAlbumArtistResults([]);
   }, [albumArtistKeyword]);
 
-  useEffect(() => {
-    if (genreKeyword.trim()) {
-      window.api.search
-        .search('Genres', genreKeyword, false, false)
-        .then((res) => {
-          console.log(res);
-          if (res.genres.length > 0)
-            setGenreResults(
-              res.genres
-                .filter((_, index) => index < 50)
-                .map((genre) => ({
-                  name: genre.name,
-                  genreId: genre.genreId,
-                  artworkPaths: genre.artworkPaths
-                }))
-            );
-          else setGenreResults([]);
-          return undefined;
-        })
-        .catch((err) => console.error(err));
-    } else setGenreResults([]);
-  }, [genreKeyword]);
-
   const updateSongInfo = useCallback(
     (callback: (prevData: SongTags) => SongTags) => {
       const updatedData = callback(songInfo);
@@ -261,7 +230,6 @@ function SongTagsEditingPage() {
     (keyword: string) => setAlbumArtistKeyword(keyword),
     []
   );
-  const updateGenreKeyword = useCallback((keyword: string) => setGenreKeyword(keyword), []);
 
   const fetchSongDataFromNet = useCallback(() => {
     if (songInfo.title) {
@@ -353,8 +321,6 @@ function SongTagsEditingPage() {
             setAlbumResults([]);
             setArtistKeyword('');
             setArtistResults([]);
-            setGenreKeyword('');
-            setGenreResults([]);
           }}
         />
       );
@@ -425,7 +391,7 @@ function SongTagsEditingPage() {
                   label={t('songTagsEditingPage.searchMetadataOnInternet')}
                   iconName="download"
                   iconClassName="mr-2"
-                  className="download-data-from-lastfm-btn mt-4 w-fit"
+                  className="download-metadata-btn mt-4 w-fit"
                   clickHandler={fetchSongDataFromNet}
                   tooltipLabel={isOnline ? undefined : t('common.noInternet')}
                   isDisabled={!isOnline}
@@ -460,33 +426,11 @@ function SongTagsEditingPage() {
                 updateSongInfo={updateSongInfo}
                 songAlbum={songInfo.album}
               />
-              {/* SONG GENRES */}
-              <SongGenresInput
-                songGenres={songInfo.genres}
-                genreKeyword={genreKeyword}
-                genreResults={genreResults}
-                updateSongInfo={updateSongInfo}
-                updateGenreKeyword={updateGenreKeyword}
-              />
               {/* SONG COMPOSER NAME */}
               <SongComposerInput songComposer={songInfo.composer} updateSongInfo={updateSongInfo} />
               {/* SONG TRACK NUMBER */}
               <SongTrackNumberInput
                 songTrackNumber={songInfo.trackNumber}
-                updateSongInfo={updateSongInfo}
-              />
-              <hr className="horizontal-rule col-span-2 h-[0.1rem] w-[95%] border-0 bg-background-color-2 dark:bg-dark-background-color-2" />
-              {/* SONG LYRICS EDITOR */}
-              <SongLyricsEditorInput
-                songTitle={songInfo.title}
-                songId={songId}
-                songArtists={songInfo.artists}
-                songPath={songPath}
-                album={songInfo.album?.title}
-                duration={songInfo.duration}
-                synchronizedLyrics={songInfo.synchronizedLyrics}
-                unsynchronizedLyrics={songInfo.unsynchronizedLyrics}
-                isLyricsSavingPending={songInfo.isLyricsSavePending}
                 updateSongInfo={updateSongInfo}
               />
               <hr className="horizontal-rule col-span-2 h-[0.1rem] w-[95%] border-0 bg-background-color-2 dark:bg-dark-background-color-2" />

@@ -52,13 +52,11 @@ export type AppReducerStateActions =
   | { type: 'UPDATE_MUTED_STATE'; data?: boolean }
   | { type: 'UPDATE_SONG_POSITION'; data: number }
   | { type: 'UPDATE_IS_REPEATING_STATE'; data: RepeatTypes }
-  | { type: 'TOGGLE_IS_FAVORITE_STATE'; data?: boolean }
   | { type: 'TOGGLE_SHUFFLE_STATE'; data?: boolean }
   | { type: 'UPDATE_VOLUME_VALUE'; data: number }
   | { type: 'UPDATE_QUEUE'; data: Queue }
   | { type: 'UPDATE_QUEUE_CURRENT_SONG_INDEX'; data: number }
   | { type: 'TOGGLE_REDUCED_MOTION'; data?: boolean }
-  | { type: 'TOGGLE_SONG_INDEXING'; data?: boolean }
   | { type: 'PLAYER_WAITING_STATUS'; data: boolean }
   | { type: 'UPDATE_BODY_BACKGROUND_IMAGE'; data?: string }
   | { type: 'UPDATE_MULTIPLE_SELECTIONS_DATA'; data: MultipleSelectionData }
@@ -95,18 +93,6 @@ export const reducer = (state: AppReducer, action: AppReducerStateActions): AppR
           preferences: {
             ...state.localStorage.preferences,
             isReducedMotion: action.data ?? state.localStorage.preferences.isReducedMotion
-          }
-        }
-      };
-    case 'TOGGLE_SONG_INDEXING':
-      return {
-        ...state,
-        localStorage: {
-          ...state.localStorage,
-          preferences: {
-            ...state.localStorage.preferences,
-            isSongIndexingEnabled:
-              action.data ?? state.localStorage.preferences.isSongIndexingEnabled
           }
         }
       };
@@ -257,14 +243,6 @@ export const reducer = (state: AppReducer, action: AppReducerStateActions): AppR
         }
       };
     }
-    case 'TOGGLE_IS_FAVORITE_STATE':
-      return {
-        ...state,
-        currentSongData: {
-          ...state.currentSongData,
-          isAFavorite: action.data ?? !state.currentSongData.isAFavorite
-        }
-      };
     case 'TOGGLE_SHUFFLE_STATE': {
       const isShuffling = action.data ?? !state.player.isShuffling;
       return {
@@ -395,7 +373,6 @@ export const reducer = (state: AppReducer, action: AppReducerStateActions): AppR
 export const LOCAL_STORAGE_DEFAULT_TEMPLATE: LocalStorage = {
   preferences: {
     seekbarScrollInterval: 5,
-    isSongIndexingEnabled: false,
     disableBackgroundArtworks: true,
     doNotShowBlacklistSongConfirm: false,
     doNotVerifyWhenOpeningLinks: false,
@@ -403,18 +380,13 @@ export const LOCAL_STORAGE_DEFAULT_TEMPLATE: LocalStorage = {
     showArtistArtworkNearSongControls: false,
     showSongRemainingTime: false,
     noUpdateNotificationForNewUpdate: '',
-    defaultPageOnStartUp: 'Home',
+    defaultPageOnStartUp: 'Songs',
     enableArtworkFromSongCovers: false,
     shuffleArtworkFromSongCovers: false,
     removeAnimationsOnBatteryPower: false,
     isPredictiveSearchEnabled: true,
-    lyricsAutomaticallySaveState: 'NONE',
     showTrackNumberAsSongIndex: true,
-    allowToPreventScreenSleeping: true,
-    enableImageBasedDynamicThemes: false,
-    doNotShowHelpPageOnLyricsEditorStartUp: false,
-    autoTranslateLyrics: false,
-    autoConvertLyrics: false
+    allowToPreventScreenSleeping: true
   },
   playback: {
     currentSong: {
@@ -434,51 +406,26 @@ export const LOCAL_STORAGE_DEFAULT_TEMPLATE: LocalStorage = {
   ignoredSongsWithFeatArtists: [],
   ignoredDuplicates: {
     albums: [],
-    artists: [],
-    genres: []
+    artists: []
   },
   sortingStates: {
     albumsPage: 'aToZ',
     artistsPage: 'aToZ',
-    genresPage: 'aToZ',
     playlistsPage: 'aToZ',
     songsPage: 'aToZ',
     musicFoldersPage: 'aToZ'
-  },
-  equalizerPreset: {
-    thirtyTwoHertzFilter: 0,
-    sixtyFourHertzFilter: 0,
-    hundredTwentyFiveHertzFilter: 0,
-    twoHundredFiftyHertzFilter: 0,
-    fiveHundredHertzFilter: 0,
-    thousandHertzFilter: 0,
-    twoThousandHertzFilter: 0,
-    fourThousandHertzFilter: 0,
-    eightThousandHertzFilter: 0,
-    sixteenThousandHertzFilter: 0
-  },
-  lyricsEditorSettings: {
-    offset: 0,
-    editNextAndCurrentStartAndEndTagsAutomatically: true
   }
 };
 
 export const USER_DATA_TEMPLATE: UserData = {
-  language: 'en',
   theme: { isDarkMode: false, useSystemTheme: true },
   musicFolders: [],
   preferences: {
     autoLaunchApp: false,
     isMiniPlayerAlwaysOnTop: false,
-    isMusixmatchLyricsEnabled: false,
     hideWindowOnClose: false,
     openWindowAsHiddenOnSystemStart: false,
     openWindowMaximizedOnStart: false,
-    sendSongScrobblingDataToLastFM: false,
-    sendSongFavoritesDataToLastFM: false,
-    sendNowPlayingSongDataToLastFM: false,
-    saveLyricsInLrcFilesForSupportedSongs: false,
-    enableDiscordRPC: false,
     saveVerboseLogs: false
   },
   windowPositions: {},
@@ -509,13 +456,13 @@ export const DEFAULT_REDUCER_DATA: AppReducer = {
     pageHistoryIndex: 0,
     history: [
       {
-        pageTitle: 'Home',
+        pageTitle: 'Songs',
         data: undefined
       }
     ]
   },
   currentlyActivePage: {
-    pageTitle: 'Home',
+    pageTitle: 'Songs',
     data: undefined
   },
   contextMenuData: {

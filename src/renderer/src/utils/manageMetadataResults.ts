@@ -41,32 +41,6 @@ export const manageArtistsData = (
   return artistsInfo;
 };
 
-export const manageGenresData = (
-  genreData: Genre[],
-  genres?: string[]
-):
-  | {
-      genreId?: string | undefined;
-      name: string;
-      artworkPath?: string | undefined;
-    }[]
-  | undefined => {
-  if (genres) {
-    const genresInfo: ReturnType<typeof manageGenresData> = genreData.map((data) => ({
-      name: data.name,
-      genreId: data.genreId,
-      artworkPath: data.artworkPaths.optimizedArtworkPath
-    }));
-
-    for (const genreName of genres) {
-      if (!genresInfo.some((x) => x.name === genreName)) genresInfo.push({ name: genreName });
-    }
-
-    return genresInfo;
-  }
-  return undefined;
-};
-
 export const manageArtworks = (prevData: SongTags, artworkPaths?: string[]) =>
   Array.isArray(artworkPaths) && artworkPaths.length > 0
     ? artworkPaths.at(-1) || artworkPaths[0]

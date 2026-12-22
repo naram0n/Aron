@@ -26,9 +26,8 @@ const MostRelevantSearchResultsContainer = (props: Props) => {
   const mostRelevantResultContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const { albums, artists, genres, playlists, songs } = searchResults;
-    const totalResults =
-      albums.length + artists.length + genres.length + playlists.length + songs.length;
+    const { albums, artists, playlists, songs } = searchResults;
+    const totalResults = albums.length + artists.length + playlists.length + songs.length;
 
     if (totalResults > 0 && mostRelevantResultContainerRef.current) {
       const { scrollWidth, clientWidth } = mostRelevantResultContainerRef.current;
@@ -313,48 +312,6 @@ const MostRelevantSearchResultsContainer = (props: Props) => {
                       'playlist',
                       false,
                       firstResult.playlistId,
-                      true
-                    );
-                  return undefined;
-                })
-          }
-        ]}
-      />
-    );
-  }
-
-  if (searchResults.genres.length > 0) {
-    const firstResult = searchResults.genres[0];
-    MostRelevantResults.push(
-      <MostRelevantResult
-        resultType="genre"
-        title={firstResult.name}
-        key={4}
-        id={firstResult.genreId}
-        artworkPaths={firstResult.artworkPaths}
-        infoType1={t('common.songWithCount', {
-          count: firstResult.songs.length
-        })}
-        contextMenuItems={[
-          {
-            label: t('common.play'),
-            iconName: 'play_arrow',
-            handlerFunction: () =>
-              window.api.audioLibraryControls
-                .getSongInfo(
-                  firstResult.songs.map((song) => song.songId),
-                  undefined,
-                  undefined,
-                  undefined,
-                  true
-                )
-                .then((songs) => {
-                  if (Array.isArray(songs))
-                    return createQueue(
-                      songs.filter((song) => !song.isBlacklisted).map((song) => song.songId),
-                      'playlist',
-                      false,
-                      firstResult.genreId,
                       true
                     );
                   return undefined;

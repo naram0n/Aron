@@ -17,21 +17,7 @@ const PreferencesSettings = () => {
       </div>
       <ul className="list-disc pl-6 marker:bg-background-color-3 dark:marker:bg-background-color-3">
         <li className="checkbox-container">
-          <div className="secondary-container toggle-song-indexing mb-4">
-            <div className="description">{t('settingsPage.songIndexingDescription')}</div>
-            <Checkbox
-              id="isSongIndexingEnabled"
-              isChecked={preferences?.isSongIndexingEnabled}
-              checkedStateUpdateFunction={(state) =>
-                storage.preferences.setPreferences('isSongIndexingEnabled', state)
-              }
-              labelContent={t('settingsPage.enableSongIndexing')}
-            />
-          </div>
-        </li>
-
-        <li className="checkbox-container">
-          <div className="secondary-container toggle-song-indexing mb-4">
+          <div className="secondary-container show-track-numbers mb-4">
             <div className="description">
               {t('settingsPage.showTrackNumberAsSongIndexDescription')}
             </div>

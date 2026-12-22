@@ -38,14 +38,11 @@ import manageTaskbarPlaybackButtonControls from './core/manageTaskbarPlaybackBut
 import checkForStartUpSongs from './core/checkForStartUpSongs';
 import checkForNewSongs from './core/checkForNewSongs';
 import changeAppTheme from './core/changeAppTheme';
-import { savePendingSongLyrics } from './saveLyricsToSong';
 import { closeAllAbortControllers, saveAbortController } from './fs/controlAbortControllers';
 import resetAppData from './resetAppData';
 import { clearTempArtworkFolder } from './other/artworks';
 
-import manageLastFmAuth from './auth/manageLastFmAuth';
 import { initializeIPC } from './ipc';
-import { clearDiscordRpcActivity } from './other/discordRPC';
 import { is } from '@electron-toolkit/utils';
 
 import noraAppIcon from '../../resources/logo_light_mode.png?asset';
@@ -54,7 +51,6 @@ import roundTo from '../common/roundTo';
 import { createReadStream, existsSync, statSync } from 'fs';
 
 // / / / / / / / CONSTANTS / / / / / / / / /
-const DEFAULT_APP_PROTOCOL = 'aron';
 
 const MAIN_WINDOW_MIN_SIZE_X = 700;
 const MAIN_WINDOW_MIN_SIZE_Y = 500;
@@ -225,16 +221,6 @@ app
 
     if (userData.windowState === 'maximized') mainWindow.maximize();
 
-    if (!app.isDefaultProtocolClient(DEFAULT_APP_PROTOCOL)) {
-      logger.info(
-        'No default protocol registered. Starting the default protocol registration process.'
-      );
-      const res = app.setAsDefaultProtocolClient(DEFAULT_APP_PROTOCOL);
-
-      if (res) logger.info('Default protocol registered successfully.');
-      else logger.warn('Default protocol registration failed.');
-    }
-
     // protocol.registerFileProtocol('nora', registerFileProtocol);
     protocol.handle('nora', handleFileProtocol);
 
@@ -350,11 +336,9 @@ function manageWindowFinishLoad() {
 
 function handleBeforeQuit() {
   try {
-    savePendingSongLyrics(currentSongPath, true);
     savePendingMetadataUpdates(currentSongPath, true);
     closeAllAbortControllers();
     clearTempArtworkFolder();
-    clearDiscordRpcActivity();
     mainWindow.webContents.send('app/beforeQuitEvent');
     logger.debug(`Quiting Aron`, { uptime: `${Math.floor(process.uptime())} seconds` });
   } catch (error) {
@@ -510,24 +494,10 @@ const handleFileProtocol = async (request: GlobalRequest): Promise<GlobalRespons
 
 export const setCurrentSongPath = (songPath: string) => {
   currentSongPath = songPath;
-  savePendingSongLyrics(currentSongPath, false);
   savePendingMetadataUpdates(currentSongPath, true);
 };
 
 export const getCurrentSongPath = () => currentSongPath;
-
-function manageAuthServices(url: string) {
-  logger.debug('URL selected for auth service', { url });
-  const { searchParams } = new URL(url);
-
-  if (searchParams.has('service')) {
-    if (searchParams.get('service') === 'lastfm') {
-      const token = searchParams.get('token');
-      if (token) return manageLastFmAuth(token);
-    }
-  }
-  return undefined;
-}
 
 export async function showOpenDialog(openDialogOptions = DEFAULT_OPEN_DIALOG_OPTIONS) {
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, openDialogOptions);
@@ -571,15 +541,7 @@ async function handleSecondInstances(_: unknown, argv: string[]) {
   }
   process.argv = argv;
 
-  manageSecondInstanceArgs(argv);
   mainWindow?.webContents.send('app/playSongFromUnknownSource', await checkForStartUpSongs());
-}
-
-function manageSecondInstanceArgs(args: string[]) {
-  for (const arg of args) {
-    if (arg.includes('aron://auth')) return manageAuthServices(arg);
-  }
-  return undefined;
 }
 
 export function restartApp(reason: string, noQuitEvents = false) {
@@ -587,7 +549,6 @@ export function restartApp(reason: string, noQuitEvents = false) {
 
   if (!noQuitEvents) {
     mainWindow.webContents.send('app/beforeQuitEvent');
-    savePendingSongLyrics(currentSongPath, true);
     savePendingMetadataUpdates(currentSongPath, true);
     closeAllAbortControllers();
   }

@@ -29,13 +29,9 @@ const notificationsFromMainConfig: AppNotificationConfig[] = [
       'RESYNC_SUCCESSFUL',
       'RESET_SUCCESSFUL',
       'PENDING_METADATA_UPDATES_SAVED',
-      'LASTFM_LOGIN_SUCCESS',
       'SONG_BLACKLISTED',
       'ARTWORK_SAVED',
       'FOLDER_PARSED_FOR_DIRECTORIES',
-      'LYRICS_SAVE_QUEUED',
-      'LYRICS_SAVED_IN_LRC_FILE',
-      'PENDING_LYRICS_SAVED',
       'ADDED_SONGS_TO_PLAYLIST',
       'APPDATA_EXPORT_SUCCESS',
       'APPDATA_IMPORT_SUCCESS',
@@ -53,7 +49,6 @@ const notificationsFromMainConfig: AppNotificationConfig[] = [
       'RESET_FAILED',
       'OPEN_SONG_IN_EXPLORER_FAILED',
       'METADATA_UPDATE_FAILED',
-      'LYRICS_FIND_FAILED',
       'ARTWORK_SAVE_FAILED',
       'APPDATA_EXPORT_FAILED',
       'APPDATA_IMPORT_FAILED',
@@ -76,21 +71,13 @@ const notificationsFromMainConfig: AppNotificationConfig[] = [
     iconClassName: 'material-icons-round-outlined'
   },
   {
-    trigger: ['LYRICS_TRANSLATION_SUCCESS', 'LYRICS_TRANSLATION_FAILED'],
-    iconName: 'translate',
-    iconClassName: 'material-icons-round-outlined'
-  },
-  {
     trigger: [
       'INFO',
-      'SONG_EXT_NOT_SUPPORTED_FOR_LYRICS_SAVES',
+      'SONG_EXT_NOT_SUPPORTED_FOR_METADATA_UPDATES',
       'WHITELISTING_FOLDER_FAILED_DUE_TO_BLACKLISTED_PARENT_FOLDER',
       'WHITELISTING_SONG_FAILED_DUE_TO_BLACKLISTED_DIRECTORY',
-      'NO_MORE_GENRE_PALETTES',
-      'NO_MORE_SONG_PALETTES',
       'PLAYLIST_IMPORT_TO_EXISTING_PLAYLIST',
-      'PLAYLIST_NOT_FOUND',
-      'LYRICS_TRANSLATION_TO_SAME_SOURCE_LANGUAGE'
+      'PLAYLIST_NOT_FOUND'
     ],
     iconName: 'info',
     iconClassName: 'material-icons-round-outlined'
@@ -150,33 +137,6 @@ const notificationsFromMainConfig: AppNotificationConfig[] = [
     }
   },
   {
-    trigger: ['ARTIST_LIKE', 'ARTIST_DISLIKE'],
-    iconName: 'favorite',
-    update({ messageCode }) {
-      this.iconClassName =
-        messageCode === 'ARTIST_DISLIKE'
-          ? 'material-icons-round-outlined text-font-color-crimson dark:text-font-color-crimson'
-          : '';
-
-      return this;
-    }
-  },
-  {
-    trigger: ['SONG_LIKE', 'SONG_DISLIKE'],
-    iconName: 'favorite',
-    validate({ data }) {
-      if (data) return 'artworkPath' in data;
-      return false;
-    },
-    update({ messageCode }) {
-      this.iconClassName =
-        messageCode === 'SONG_DISLIKE'
-          ? 'material-icons-round-outlined text-font-color-crimson dark:text-font-color-crimson'
-          : '';
-      return this;
-    }
-  },
-  {
     trigger: ['SONG_REMOVE_PROCESS_UPDATE', 'AUDIO_PARSING_PROCESS_UPDATE'],
     duration: 10000,
     iconClassName: 'material-icons-round-outlined',
@@ -211,31 +171,6 @@ const notificationsFromMainConfig: AppNotificationConfig[] = [
         value: (data?.value as number) || 0
       };
 
-      return this;
-    }
-  },
-  {
-    trigger: ['SONG_PALETTE_GENERATING_PROCESS_UPDATE', 'GENRE_PALETTE_GENERATING_PROCESS_UPDATE'],
-    duration: 10000,
-    iconName: 'magic_button',
-    iconClassName: 'material-icons-round-outlined',
-    type: 'WITH_PROGRESS_BAR',
-    validate({ data }) {
-      if (data) return 'total' in data && 'value' in data;
-      return false;
-    },
-    update({ data }) {
-      this.progressBarData = {
-        total: (data?.total as number) || 0,
-        value: (data?.value as number) || 0
-      };
-
-      if (
-        this.progressBarData &&
-        this.progressBarData.total !== 0 &&
-        this.progressBarData.total === this.progressBarData.value
-      )
-        this.duration = 5000;
       return this;
     }
   }

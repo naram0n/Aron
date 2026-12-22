@@ -2,7 +2,6 @@ import { lazy, useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
-import isLyricsSynced from '../../../../common/isLyricsSynced';
 
 import Button from '../Button';
 import Img from '../Img';
@@ -11,8 +10,7 @@ import DefaultSongImage from '../../assets/images/webp/song_cover_default.webp';
 import {
   manageArtworks,
   manageAlbumData,
-  manageArtistsData,
-  manageGenresData
+  manageArtistsData
 } from '../../utils/manageMetadataResults';
 
 const CustomizeSelectedMetadataPrompt = lazy(() => import('./CustomizeSelectedMetadataPrompt'));
@@ -20,10 +18,8 @@ const CustomizeSelectedMetadataPrompt = lazy(() => import('./CustomizeSelectedMe
 interface SongMetadataResultProp {
   title: string;
   artists: string[];
-  genres?: string[];
   album?: string;
   releasedYear?: number;
-  lyrics?: string;
   artworkPaths?: string[];
   updateSongInfo: (callback: (prevData: SongTags) => SongTags) => void;
 }
@@ -32,44 +28,27 @@ function SongMetadataResult(props: SongMetadataResultProp) {
   const { changePromptMenuData } = useContext(AppUpdateContext);
   const { t } = useTranslation();
 
-  const { title, artists, genres, artworkPaths, album, lyrics, releasedYear, updateSongInfo } =
-    props;
+  const { title, artists, artworkPaths, album, releasedYear, updateSongInfo } = props;
 
   const addToMetadata = useCallback(async () => {
     const albumData = album ? await window.api.albumsData.getAlbumData([album]) : [];
     const artistData = await window.api.artistsData.getArtistData(artists);
-    const genreData = genres ? await window.api.genresData.getGenresData(genres) : [];
 
     updateSongInfo((prevData): SongTags => {
       changePromptMenuData(false, undefined, '');
 
       const artworkPath = manageArtworks(prevData, artworkPaths);
-      const isLyricsSynchronised = isLyricsSynced(lyrics || '');
 
       return {
         ...prevData,
         title: title || prevData.title,
         releasedYear: releasedYear || prevData.releasedYear,
-        synchronizedLyrics: lyrics && isLyricsSynchronised ? lyrics : prevData.synchronizedLyrics,
-        unsynchronizedLyrics:
-          lyrics && !isLyricsSynchronised ? lyrics : prevData.unsynchronizedLyrics,
         artworkPath,
         album: manageAlbumData(albumData, album, artworkPath),
-        artists: manageArtistsData(artistData, artists),
-        genres: manageGenresData(genreData, genres)
+        artists: manageArtistsData(artistData, artists)
       };
     });
-  }, [
-    album,
-    artists,
-    artworkPaths,
-    changePromptMenuData,
-    genres,
-    lyrics,
-    releasedYear,
-    title,
-    updateSongInfo
-  ]);
+  }, [album, artists, artworkPaths, changePromptMenuData, releasedYear, title, updateSongInfo]);
 
   return (
     <div className="mb-2 flex h-32 min-h-[5rem] w-full cursor-pointer items-center justify-between rounded-md bg-background-color-2/70 p-1 backdrop-blur-md hover:bg-background-color-2 dark:bg-dark-background-color-2/70 dark:hover:bg-dark-background-color-2">
@@ -90,15 +69,6 @@ function SongMetadataResult(props: SongMetadataResultProp) {
           {album && <p className="song-result-album text-sm font-light text-opacity-75">{album}</p>}
           <span className="song-result-album flex text-sm font-light text-opacity-75">
             {releasedYear && <span>{releasedYear}</span>}
-            {releasedYear && <span className="mx-2">&bull;</span>}
-            {lyrics && (
-              <span className="flex items-center">
-                <span className="material-icons-round-outlined mr-2 text-font-color-highlight dark:text-dark-font-color-highlight">
-                  verified
-                </span>{' '}
-                {lyrics && t('songTagsEditingPage.lyricsIncluded')}
-              </span>
-            )}
           </span>
         </div>
       </div>
@@ -121,8 +91,6 @@ function SongMetadataResult(props: SongMetadataResultProp) {
                 artists={artists}
                 album={album}
                 artworkPaths={artworkPaths?.filter((x) => x.trim())}
-                genres={genres}
-                lyrics={lyrics}
                 releasedYear={releasedYear}
                 updateSongInfo={updateSongInfo}
               />

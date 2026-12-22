@@ -38,9 +38,7 @@ const StorageSettings = () => {
         songDataSize,
         artistDataSize,
         albumDataSize,
-        genreDataSize,
         playlistDataSize,
-        paletteDataSize,
         userDataSize
         // totalKnownItemsSize,
         // otherSize,
@@ -52,10 +50,8 @@ const StorageSettings = () => {
         songDataSizeWidth: (songDataSize / rootSizes.size) * 100,
         artistDataSizeWidth: (artistDataSize / rootSizes.size) * 100,
         albumDataSizeWidth: (albumDataSize / rootSizes.size) * 100,
-        genreDataSizeWidth: (genreDataSize / rootSizes.size) * 100,
         userDataSizeWidth: (userDataSize / rootSizes.size) * 100,
         playlistDataSizeWidth: (playlistDataSize / rootSizes.size) * 100,
-        paletteDataSizeWidth: (paletteDataSize / rootSizes.size) * 100,
         appFolderSizeWidth: (appFolderSize / rootSizes.size) * 100,
         otherApplicationSizesWidth:
           ((rootSizes.size - rootSizes.freeSpace - totalSize) / rootSizes.size) * 100
@@ -67,23 +63,14 @@ const StorageSettings = () => {
   const appDataStorageBarWidths = useMemo(() => {
     if (storageMetrics) {
       const { appDataSizes } = storageMetrics;
-      const {
-        songDataSize,
-        artistDataSize,
-        albumDataSize,
-        genreDataSize,
-        playlistDataSize,
-        paletteDataSize,
-        librarySize
-      } = appDataSizes;
+      const { songDataSize, artistDataSize, albumDataSize, playlistDataSize, librarySize } =
+        appDataSizes;
 
       return {
         songDataSizeWidth: (songDataSize / librarySize) * 100,
         artistDataSizeWidth: (artistDataSize / librarySize) * 100,
         albumDataSizeWidth: (albumDataSize / librarySize) * 100,
-        genreDataSizeWidth: (genreDataSize / librarySize) * 100,
-        playlistDataSizeWidth: (playlistDataSize / librarySize) * 100,
-        paletteDataSizeWidth: (paletteDataSize / librarySize) * 100
+        playlistDataSizeWidth: (playlistDataSize / librarySize) * 100
       };
     }
     return undefined;
@@ -114,12 +101,6 @@ const StorageSettings = () => {
   appStorageBarCssProperties['--playlist-data-size-storage-bar-width'] = `${
     appStorageBarWidths?.playlistDataSizeWidth || 0
   }%`;
-  appStorageBarCssProperties['--palette-data-size-storage-bar-width'] = `${
-    appStorageBarWidths?.paletteDataSizeWidth || 0
-  }%`;
-  appStorageBarCssProperties['--genre-data-size-storage-bar-width'] = `${
-    appStorageBarWidths?.genreDataSizeWidth || 0
-  }%`;
   appStorageBarCssProperties['--user-data-size-storage-bar-width'] = `${
     appStorageBarWidths?.userDataSizeWidth || 0
   }%`;
@@ -138,12 +119,6 @@ const StorageSettings = () => {
   }%`;
   appDataStorageBarCssProperties['--playlist-data-size-storage-bar-width'] = `${
     appDataStorageBarWidths?.playlistDataSizeWidth || 0
-  }%`;
-  appDataStorageBarCssProperties['--palette-data-size-storage-bar-width'] = `${
-    appDataStorageBarWidths?.paletteDataSizeWidth || 0
-  }%`;
-  appDataStorageBarCssProperties['--genre-data-size-storage-bar-width'] = `${
-    appDataStorageBarWidths?.genreDataSizeWidth || 0
   }%`;
 
   return (
@@ -201,14 +176,6 @@ const StorageSettings = () => {
                 title={t('settingsPage.playlistsData')}
               />
               <div
-                className="!h-full w-[var(--palette-data-size-storage-bar-width)] cursor-pointer bg-[#badc58] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.palettesData')}
-              />
-              <div
-                className="!h-full w-[var(--genre-data-size-storage-bar-width)] cursor-pointer bg-[#e17055] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.genresData')}
-              />
-              <div
                 className="!h-full w-[var(--log-size-storage-bar-width)] cursor-pointer bg-[#e84393] opacity-75 transition-opacity hover:opacity-100"
                 title={t('settingsPage.appLogs')}
               />
@@ -246,14 +213,6 @@ const StorageSettings = () => {
               <div
                 className="!h-full w-[var(--playlist-data-size-storage-bar-width)] cursor-pointer bg-[#fdcb6e] opacity-75 transition-opacity hover:opacity-100"
                 title={t('settingsPage.playlistsData')}
-              />
-              <div
-                className="!h-full w-[var(--palette-data-size-storage-bar-width)] cursor-pointer bg-[#badc58] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.palettesData')}
-              />
-              <div
-                className="!h-full w-[var(--genre-data-size-storage-bar-width)] cursor-pointer bg-[#e17055] opacity-75 transition-opacity hover:opacity-100"
-                title={t('settingsPage.genresData')}
               />
               {/* <div className="!h-full w-[var(--log-size-storage-bar-width)] bg-[#e84393]" /> */}
               {/* <div className="!h-full w-[var(--user_data-size-storage-bar-width)] bg-[#d63031]" /> */}
@@ -321,20 +280,6 @@ const StorageSettings = () => {
               {t('settingsPage.playlistsData')}{' '}
               <span className="ml-2 text-font-color-highlight dark:text-dark-font-color-highlight">
                 {parseByteSizes(storageMetrics?.appDataSizes.playlistDataSize)?.size}
-              </span>
-            </li>
-            <li className="mb-4 mr-8 flex items-center">
-              <div className="mr-4 h-4 w-4 rounded-full bg-[#badc58]" />
-              {t('settingsPage.palettesData')}{' '}
-              <span className="ml-2 text-font-color-highlight dark:text-dark-font-color-highlight">
-                {parseByteSizes(storageMetrics?.appDataSizes.paletteDataSize)?.size}
-              </span>
-            </li>
-            <li className="mb-4 mr-8 flex items-center">
-              <div className="mr-4 h-4 w-4 rounded-full bg-[#e17055]" />
-              {t('settingsPage.genresData')}{' '}
-              <span className="ml-2 text-font-color-highlight dark:text-dark-font-color-highlight">
-                {parseByteSizes(storageMetrics?.appDataSizes.genreDataSize)?.size}
               </span>
             </li>
             <li className="mb-4 mr-8 flex items-center">

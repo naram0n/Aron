@@ -5,7 +5,6 @@ import logger from '../logger';
 import removeSongsFromLibrary from '../removeSongsFromLibrary';
 import { tryToParseSong } from '../parseSong/parseSong';
 import { saveAbortController } from './controlAbortControllers';
-import { generatePalettes } from '../other/generatePalette';
 
 const abortController = new AbortController();
 saveAbortController('checkFolderForUnknownContentModifications', abortController);
@@ -65,7 +64,7 @@ const addNewlyAddedSongsToLibrary = async (
     }
 
     try {
-      await tryToParseSong(newlyAddedSongPath, false, false);
+      await tryToParseSong(newlyAddedSongPath);
       logger.debug(`${path.basename(newlyAddedSongPath)} song added.`, {
         songPath: newlyAddedSongPath
       });
@@ -76,7 +75,6 @@ const addNewlyAddedSongsToLibrary = async (
       });
     }
   }
-  if (newlyAddedSongPaths.length > 0) setTimeout(generatePalettes, 1500);
 };
 
 const checkFolderForUnknownModifications = async (folderPath: string) => {

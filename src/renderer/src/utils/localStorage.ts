@@ -1,12 +1,17 @@
-import localStorageMigrationData from '../other/localStorageMigrations';
-
 import { version } from '../../../../package.json';
 import log from './log';
 import addMissingPropsToAnObject from './addMissingPropsToAnObject';
-import isLatestVersion from './isLatestVersion';
 import { dispatch, store } from '@renderer/store';
 import { LOCAL_STORAGE_DEFAULT_TEMPLATE } from '@renderer/other/appReducer';
-// import isLatestVersion from './isLatestVersion';
+
+const DEFAULT_PAGES: DefaultPages[] = [
+  'Songs',
+  'Artists',
+  'Albums',
+  'Playlists',
+  'Folders',
+  'Search'
+];
 
 const resetLocalStorage = () => {
   try {
@@ -19,35 +24,6 @@ const resetLocalStorage = () => {
   } catch (error) {
     log('An error occurred while resetting the local storage.', { error }, 'ERROR');
   }
-};
-
-export type MigrationData = Record<
-  /** Version of the app */
-  string,
-  (localStorage: LocalStorage) => LocalStorage
->;
-
-const migrateLocalStorage = (migrationData: MigrationData, storage: LocalStorage) => {
-  let currentLocalStorage = storage;
-  let localStorageVersion = localStorage.getItem('version') ?? '1.0.0';
-
-  for (const [migrationVersion, migrationFunction] of Object.entries(migrationData)) {
-    const isLocalStorageUpToDate = isLatestVersion(migrationVersion, localStorageVersion);
-    if (!isLocalStorageUpToDate) {
-      log(
-        `Migrating local storage ${localStorageVersion} => ${migrationVersion}`,
-        undefined,
-        'WARN'
-      );
-      currentLocalStorage = migrationFunction(currentLocalStorage);
-      localStorageVersion = migrationVersion;
-    }
-  }
-
-  return {
-    migratedLocalStorage: currentLocalStorage,
-    migratedVersion: localStorageVersion
-  };
 };
 
 const repairInvalidLocalStorage = (isASupportedStoreVersion: boolean, store: string | null) => {
@@ -68,20 +44,20 @@ const checkLocalStorage = () => {
   if (!isAValidStore) {
     repairInvalidLocalStorage(isASupportedStoreVersion, store);
   } else {
-    const jsonStore = JSON.parse(store);
-    const { migratedLocalStorage, migratedVersion } = migrateLocalStorage(
-      localStorageMigrationData,
-      jsonStore
-    );
-
-    const updatedStore = addMissingPropsToAnObject(
+    const updatedStore: LocalStorage = addMissingPropsToAnObject(
       LOCAL_STORAGE_DEFAULT_TEMPLATE,
-      migratedLocalStorage,
+      JSON.parse(store),
       (key) => console.warn(`Added missing '${key}' property to localStorage.`)
     );
 
+    // Settings imported from Nora can point at pages and sort orders that Aron doesn't have.
+    if (!DEFAULT_PAGES.includes(updatedStore.preferences.defaultPageOnStartUp))
+      updatedStore.preferences.defaultPageOnStartUp = 'Songs';
+    if (updatedStore.sortingStates.artistsPage?.startsWith('mostLoved'))
+      updatedStore.sortingStates.artistsPage = 'aToZ';
+
     localStorage.setItem('localStorage', JSON.stringify(updatedStore));
-    localStorage.setItem('version', migratedVersion);
+    localStorage.setItem('version', version);
   }
   return console.log('local storage check successful.');
 };
@@ -301,26 +277,6 @@ const setSortingStates = <Type extends keyof SortingStates, Data extends Sorting
 const getSortingStates = <Type extends keyof SortingStates>(type: Type) =>
   getItem('sortingStates', type);
 
-// EQUALIZER PRESET
-
-const setEqualizerPreset = <Data extends Equalizer>(data: Data) =>
-  setFullItem('equalizerPreset', data);
-
-const getEqualizerPreset = () => getFullItem('equalizerPreset');
-
-// LYRICS EDITOR
-
-const setLyricsEditorSettings = <
-  Type extends keyof LyricsEditorSettings,
-  Data extends LyricsEditorSettings[Type]
->(
-  type: Type,
-  data: Data
-) => setItem('lyricsEditorSettings', type, data);
-
-const getLyricsEditorSettings = <Type extends keyof LyricsEditorSettings>(type: Type) =>
-  getItem('lyricsEditorSettings', type);
-
 // / / / / / / / / / /
 
 export default {
@@ -342,8 +298,6 @@ export default {
   },
   ignoredDuplicates: { setIgnoredDuplicates, getIgnoredDuplicates },
   sortingStates: { setSortingStates, getSortingStates },
-  equalizerPreset: { setEqualizerPreset, getEqualizerPreset },
-  lyricsEditorSettings: { setLyricsEditorSettings, getLyricsEditorSettings },
   checkLocalStorage,
   getLocalStorage,
   setLocalStorage,

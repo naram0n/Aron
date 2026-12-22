@@ -117,8 +117,7 @@ const SongsPage = () => {
           if (
             event.dataType === 'songs/deletedSong' ||
             event.dataType === 'songs/newSong' ||
-            event.dataType === 'blacklist/songBlacklist' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
+            event.dataType === 'blacklist/songBlacklist'
           )
             fetchSongsData();
         }
@@ -148,7 +147,6 @@ const SongsPage = () => {
               path: song.path,
               artworkPaths: song.artworkPaths,
               addedDate: song.addedDate,
-              isAFavorite: song.isAFavorite,
               isBlacklisted: song.isBlacklisted
             };
           });
@@ -411,7 +409,6 @@ const SongsPage = () => {
                     <Song
                       key={index}
                       index={index}
-                      isIndexingSongs={localStorageData?.preferences.isSongIndexingEnabled}
                       onPlayClick={handleSongPlayBtnClick}
                       selectAllHandler={selectAllHandler}
                       {...song}

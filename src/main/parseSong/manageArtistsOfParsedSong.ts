@@ -30,7 +30,6 @@ const manageArtistsOfParsedSong = (
               songArtworkPaths && !songArtworkPaths.isDefaultArtwork
                 ? path.basename(songArtworkPaths.artworkPath)
                 : undefined,
-            isAFavorite: false,
             albums: []
           };
           relevantArtists.push(artist);

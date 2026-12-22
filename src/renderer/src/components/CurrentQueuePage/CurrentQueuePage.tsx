@@ -44,7 +44,6 @@ const CurrentQueuePage = () => {
   const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
   const queue = useStore(store, (state) => state.localStorage.queue);
   const currentQueue = useStore(store, (state) => state.localStorage.queue.queue);
-  const preferences = useStore(store, (state) => state.localStorage.preferences);
 
   const { updateQueueData, addNewNotifications, updateContextMenuData, toggleMultipleSelections } =
     useContext(AppUpdateContext);
@@ -88,8 +87,7 @@ const CurrentQueuePage = () => {
           if (
             event.dataType.includes('songs') ||
             event.dataType === 'userData/queue' ||
-            event.dataType === 'blacklist/songBlacklist' ||
-            event.dataType === 'songs/likes'
+            event.dataType === 'blacklist/songBlacklist'
           )
             fetchAllSongsData();
         }
@@ -151,19 +149,6 @@ const CurrentQueuePage = () => {
                   artworkPath: res[0].artworkPaths
                     ? res[0].artworkPaths.artworkPath
                     : DefaultPlaylistCover,
-                  title: res[0].name
-                };
-              });
-            }
-          });
-        }
-        if (queue.queueType === 'genre') {
-          window.api.genresData.getGenresData([queue.queueId]).then((res) => {
-            if (res && res.length > 0 && res[0]) {
-              setQueueInfo((prevData) => {
-                return {
-                  ...prevData,
-                  artworkPath: res[0].artworkPaths.artworkPath,
                   title: res[0].name
                 };
               });
@@ -395,7 +380,6 @@ const CurrentQueuePage = () => {
                       isDraggable
                       index={rubric.source.index}
                       ref={provided.innerRef}
-                      isIndexingSongs={preferences?.isSongIndexingEnabled}
                       title={data.title}
                       songId={data.songId}
                       artists={data.artists}
@@ -403,7 +387,6 @@ const CurrentQueuePage = () => {
                       artworkPaths={data.artworkPaths}
                       duration={data.duration}
                       path={data.path}
-                      isAFavorite={data.isAFavorite}
                       year={data.year}
                       isBlacklisted={data.isBlacklisted}
                     />
@@ -440,9 +423,7 @@ const CurrentQueuePage = () => {
                                 isDraggable
                                 index={index}
                                 ref={provided.innerRef}
-                                isIndexingSongs={preferences?.isSongIndexingEnabled}
                                 {...song}
-                                trackNo={undefined}
                                 selectAllHandler={selectAllHandler}
                                 // no need for onPlayClick because the component is in the currentQueuePage
                                 // onPlayClick={handleSongPlayBtnClick}

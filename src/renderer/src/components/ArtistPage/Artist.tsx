@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppUpdateContext } from '../../contexts/AppUpdateContext';
 import DefaultArtistCover from '../../assets/images/webp/artist_cover_default.webp';
@@ -22,7 +22,6 @@ interface ArtistProp {
     picture_small: string;
     picture_medium: string;
   };
-  isAFavorite: boolean;
   selectAllHandler?: (_upToId?: string) => void;
   appearFromBottom?: boolean;
 }
@@ -48,8 +47,6 @@ export const Artist = (props: ArtistProp) => {
   } = useContext(AppUpdateContext);
 
   const { appearFromBottom = true } = props;
-
-  const [isAFavorite, setIsAFavorite] = useState(props.isAFavorite);
 
   const goToArtistInfoPage = useCallback(() => {
     changeCurrentActivePage('ArtistInfo', {
@@ -185,35 +182,6 @@ export const Artist = (props: ArtistProp) => {
         isDisabled: isMultipleSelectionsEnabled
       },
       {
-        label: t(
-          `artist.${isMultipleSelectionEnabled ? 'toggleLikeArtists' : isAFavorite ? 'dislikeArtist' : 'likeArtist'}`
-        ),
-        iconName: 'favorite',
-        iconClassName: isMultipleSelectionsEnabled
-          ? 'material-icons-round-outlined mr-4 text-xl'
-          : isAFavorite
-            ? 'material-icons-round mr-4 text-xl'
-            : 'material-icons-round-outlined mr-4 text-xl',
-        handlerFunction: () => {
-          const { multipleSelections: artistIds } = multipleSelectionsData;
-
-          return window.api.artistsData
-            .toggleLikeArtists(isMultipleSelectionsEnabled ? artistIds : [props.artistId])
-            .then((res) => {
-              if (res && res.likes.length + res.dislikes.length > 0) {
-                return setIsAFavorite((prevState) => {
-                  const isLiked = res.likes.includes(props.artistId);
-                  const isDisliked = res.dislikes.includes(props.artistId);
-
-                  return isLiked ? true : isDisliked ? false : prevState;
-                });
-              }
-              return undefined;
-            })
-            .catch((err) => console.error(err));
-        }
-      },
-      {
         label: t(`common.info`),
         iconName: 'info',
         iconClassName: 'material-icons-round-outlined',
@@ -247,7 +215,6 @@ export const Artist = (props: ArtistProp) => {
     isAMultipleSelection,
     t,
     isMultipleSelectionEnabled,
-    isAFavorite,
     goToArtistInfoPage,
     playArtistSongsForMultipleSelections,
     playArtistSongs,
@@ -318,15 +285,6 @@ export const Artist = (props: ArtistProp) => {
       }}
     >
       <div className="artist-img-container relative flex h-3/4 items-center justify-center">
-        {isAFavorite && (
-          <span
-            className={`material-icons-round absolute -bottom-2 z-10 flex rounded-full bg-background-color-1 p-2 text-2xl !text-font-color-highlight shadow-lg dark:bg-dark-background-color-2 dark:!text-dark-font-color-highlight ${
-              isAMultipleSelection && '!bg-background-color-3 dark:!bg-dark-background-color-3'
-            }`}
-          >
-            favorite
-          </span>
-        )}
         <Img
           src={props?.onlineArtworkPaths?.picture_medium}
           fallbackSrc={props.artworkPaths.artworkPath}

@@ -53,10 +53,8 @@ const SongMetadataResultsSelectPage = (props: SongMetadataResultsSelectPageProp)
             key={`${x.title}-${x.sourceId}`}
             title={x.title}
             artists={x.artists}
-            genres={x.genres}
             artworkPaths={x.artworkPaths}
             album={x.album}
-            lyrics={x.lyrics}
             releasedYear={x.releasedYear}
             updateSongInfo={updateSongInfo}
           />

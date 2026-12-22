@@ -33,7 +33,6 @@ import ErrorPrompt from './components/ErrorPrompt';
 import Img from './components/Img';
 import Preloader from './components/Preloader/Preloader';
 import ErrorBoundary from './components/ErrorBoundary';
-import toggleSongIsFavorite from './other/toggleSongIsFavorite';
 import SuspenseLoader from './components/SuspenseLoader';
 
 // ? PROMPTS
@@ -710,162 +709,6 @@ export default function App() {
     []
   );
 
-  const setDynamicThemesFromSongPalette = useCallback((palette?: NodeVibrantPalette) => {
-    const manageBrightness = (
-      values: [number, number, number],
-      range?: { min?: number; max?: number }
-    ): [number, number, number] => {
-      const max = range?.max || 1;
-      const min = range?.min || 0.9;
-
-      const [h, s, l] = values;
-
-      const updatedL = l >= min ? (l <= max ? l : max) : min;
-      return [h, s, updatedL];
-    };
-    const manageSaturation = (
-      values: [number, number, number],
-      range?: { min?: number; max?: number }
-    ): [number, number, number] => {
-      const max = range?.max || 1;
-      const min = range?.min || 0.9;
-
-      const [h, s, l] = values;
-
-      const updatedS = s >= min ? (s <= max ? s : max) : min;
-      return [h, updatedS, l];
-    };
-
-    const generateColor = (values: [number, number, number]) => {
-      const [lh, ls, ll] = values;
-      const color = `${lh * 360} ${ls * 100}% ${ll * 100}%`;
-      return color;
-    };
-
-    const resetStyles = () => {
-      const root = document.getElementById('root');
-
-      if (root) {
-        root.style.removeProperty('--side-bar-background');
-        root.style.removeProperty('--background-color-2');
-        root.style.removeProperty('--dark-background-color-2');
-        root.style.removeProperty('--background-color-3');
-        root.style.removeProperty('--dark-background-color-3');
-        root.style.removeProperty('--text-color-highlight');
-        root.style.removeProperty('--dark-text-color-highlight');
-        root.style.removeProperty('--seekbar-background-color');
-        root.style.removeProperty('--dark-seekbar-background-color');
-        root.style.removeProperty('--scrollbar-thumb-background-color');
-        root.style.removeProperty('--dark-scrollbar-thumb-background-color');
-        root.style.removeProperty('--seekbar-track-background-color');
-        root.style.removeProperty('--dark-seekbar-track-background-color');
-        root.style.removeProperty('--text-color-highlight-2');
-        root.style.removeProperty('--dark-text-color-highlight-2');
-        root.style.removeProperty('--slider-opacity');
-        root.style.removeProperty('--dark-slider-opacity');
-        root.style.removeProperty('--context-menu-list-hover');
-        root.style.removeProperty('--dark-context-menu-list-hover');
-      }
-    };
-
-    const root = document.getElementById('root');
-    if (root) {
-      if (palette) {
-        if (
-          palette?.LightVibrant &&
-          palette?.DarkVibrant &&
-          palette?.LightMuted &&
-          palette?.DarkMuted &&
-          palette?.Vibrant &&
-          palette?.Muted
-        ) {
-          const highLightVibrant = generateColor(manageBrightness(palette.LightVibrant.hsl));
-          const mediumLightVibrant = generateColor(
-            manageBrightness(palette.LightVibrant.hsl, { min: 0.75 })
-          );
-          const darkLightVibrant = generateColor(
-            manageSaturation(
-              manageBrightness(palette.LightVibrant.hsl, {
-                max: 0.2,
-                min: 0.2
-              }),
-              { max: 0.05, min: 0.05 }
-            )
-          );
-          const highVibrant = generateColor(manageBrightness(palette.Vibrant.hsl, { min: 0.7 }));
-
-          const lightVibrant = generateColor(palette.LightVibrant.hsl);
-          const darkVibrant = generateColor(palette.DarkVibrant.hsl);
-          // const lightMuted = generateColor(palette.LightMuted.hsl);
-          // const darkMuted = generateColor(palette.DarkMuted.hsl);
-          // const vibrant = generateColor(palette.Vibrant.hsl);
-          // const muted = generateColor(palette.Muted.hsl);
-
-          root.style.setProperty('--side-bar-background', highLightVibrant, 'important');
-          root.style.setProperty('--background-color-2', highLightVibrant, 'important');
-
-          root.style.setProperty('--context-menu-list-hover', highLightVibrant, 'important');
-          root.style.setProperty('--dark-context-menu-list-hover', highLightVibrant, 'important');
-
-          root.style.setProperty('--dark-background-color-2', darkLightVibrant, 'important');
-
-          root.style.setProperty('--background-color-3', highVibrant, 'important');
-          root.style.setProperty('--dark-background-color-3', lightVibrant, 'important');
-
-          root.style.setProperty('--text-color-highlight', darkVibrant, 'important');
-          root.style.setProperty('--dark-text-color-highlight', lightVibrant, 'important');
-
-          root.style.setProperty('--seekbar-background-color', darkVibrant, 'important');
-          root.style.setProperty('--dark-seekbar-background-color', lightVibrant, 'important');
-
-          root.style.setProperty(
-            '--scrollbar-thumb-background-color',
-            mediumLightVibrant,
-            'important'
-          );
-          root.style.setProperty(
-            '--dark-scrollbar-thumb-background-color',
-            mediumLightVibrant,
-            'important'
-          );
-
-          root.style.setProperty('--seekbar-track-background-color', darkVibrant, 'important');
-          root.style.setProperty(
-            '--dark-seekbar-track-background-color',
-            darkLightVibrant,
-            'important'
-          );
-
-          root.style.setProperty('--slider-opacity', '0.25', 'important');
-          root.style.setProperty('--dark-slider-opacity', '1', 'important');
-
-          root.style.setProperty('--text-color-highlight-2', darkVibrant, 'important');
-          root.style.setProperty('--dark-text-color-highlight-2', lightVibrant, 'important');
-        }
-      } else resetStyles();
-    }
-    return resetStyles;
-  }, []);
-
-  const isImageBasedDynamicThemesEnabled = useStore(
-    store,
-    (state) => state.localStorage.preferences.enableImageBasedDynamicThemes
-  );
-
-  useEffect(() => {
-    setDynamicThemesFromSongPalette(undefined);
-    const isDynamicThemesEnabled =
-      isImageBasedDynamicThemesEnabled && store.state.currentSongData.paletteData;
-
-    const resetStyles = setDynamicThemesFromSongPalette(
-      isDynamicThemesEnabled ? store.state.currentSongData.paletteData : undefined
-    );
-
-    return () => {
-      resetStyles();
-    };
-  }, [isImageBasedDynamicThemesEnabled, setDynamicThemesFromSongPalette]);
-
   const playSong = useCallback(
     (songId: string, isStartPlay = true, playAsCurrentSongIndex = false) => {
       repetitivePlaybackErrorsCount = 0;
@@ -894,9 +737,6 @@ export default function App() {
               refStartPlay.current = isStartPlay;
 
               if (isStartPlay) toggleSongPlayback();
-
-              if (songData.paletteData && isImageBasedDynamicThemesEnabled)
-                setDynamicThemesFromSongPalette(songData.paletteData);
 
               recordListeningData(songId, songData.duration);
 
@@ -940,14 +780,7 @@ export default function App() {
         'ERROR'
       );
     },
-    [
-      changePromptMenuData,
-      t,
-      toggleSongPlayback,
-      isImageBasedDynamicThemesEnabled,
-      setDynamicThemesFromSongPalette,
-      recordListeningData
-    ]
+    [changePromptMenuData, t, toggleSongPlayback, recordListeningData]
   );
 
   const playSongFromUnknownSource = useCallback(
@@ -1116,65 +949,6 @@ export default function App() {
       player.removeEventListener('pause', updateMediaSessionMetaData);
     };
   }, [handleSkipBackwardClick, handleSkipForwardClick, t, toggleSongPlayback]);
-
-  const setDiscordRpcActivity = useCallback(() => {
-    if (store.state.currentSongData) {
-      const truncateText = (text: string, maxLength: number) => {
-        return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
-      };
-      const title = truncateText(
-        store.state.currentSongData?.title ?? t('discordrpc.untitledSong'),
-        128
-      );
-      const artists = truncateText(
-        `${store.state.currentSongData.artists?.map((artist) => artist.name).join(', ') || t('discordrpc.unknownArtist')}`,
-        128
-      );
-
-      const now = Date.now();
-      const firstArtistWithArtwork = store.state.currentSongData?.artists?.find(
-        (artist) => artist.onlineArtworkPaths !== undefined
-      );
-      const onlineArtworkLink = firstArtistWithArtwork?.onlineArtworkPaths?.picture_small;
-      window.api.playerControls.setDiscordRpcActivity({
-        timestamps: {
-          start: player.paused ? undefined : now - (player.currentTime ?? 0) * 1000,
-          end: player.paused
-            ? undefined
-            : now + ((player.duration ?? 0) - (player.currentTime ?? 0)) * 1000
-        },
-        details: title,
-        state: artists,
-        assets: {
-          large_image: 'nora_logo',
-          //large_text: 'Nora', //Large text will also be displayed as the 3rd line (state) so I skipped it for now
-          small_image: onlineArtworkLink ?? 'song_artwork',
-          small_text: firstArtistWithArtwork
-            ? firstArtistWithArtwork.name
-            : t('discordrpc.playingASong')
-        },
-        buttons: [
-          {
-            label: t('discordrpc.noraOnGitHub'),
-            url: 'https://github.com/Sandakan/Nora/'
-          }
-        ]
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    player.addEventListener('play', setDiscordRpcActivity);
-    player.addEventListener('pause', setDiscordRpcActivity);
-    player.addEventListener('seeked', setDiscordRpcActivity);
-
-    return () => {
-      player.removeEventListener('play', setDiscordRpcActivity);
-      player.removeEventListener('pause', setDiscordRpcActivity);
-      player.removeEventListener('seeked', setDiscordRpcActivity);
-    };
-  }, [setDiscordRpcActivity]);
 
   const toggleShuffling = useCallback((isShuffling?: boolean) => {
     dispatch({ type: 'TOGGLE_SHUFFLE_STATE', data: isShuffling });
@@ -1359,7 +1133,7 @@ export default function App() {
     }
     if (type === 'home') {
       const data: NavigationHistoryData = {
-        history: [{ pageTitle: 'Home' }],
+        history: [{ pageTitle: 'Songs' }],
         pageHistoryIndex: 0
       };
 
@@ -1516,29 +1290,6 @@ export default function App() {
     }
   }, []);
 
-  const toggleIsFavorite = useCallback(
-    (isFavorite?: boolean, onlyChangeCurrentSongData = false) => {
-      toggleSongIsFavorite(
-        store.state.currentSongData.songId,
-        store.state.currentSongData.isAFavorite,
-        isFavorite,
-        onlyChangeCurrentSongData
-      )
-        .then((newFavorite) => {
-          if (typeof newFavorite === 'boolean') {
-            store.state.currentSongData.isAFavorite = newFavorite;
-            return dispatch({
-              type: 'TOGGLE_IS_FAVORITE_STATE',
-              data: newFavorite
-            });
-          }
-          return undefined;
-        })
-        .catch((err) => console.error(err));
-    },
-    []
-  );
-
   const updateVolume = useCallback((volume: number) => {
     storage.playback.setVolumeOptions('value', volume);
 
@@ -1572,8 +1323,6 @@ export default function App() {
         'm',
         's',
         't',
-        'h',
-        'l',
         'n',
         'q',
         'f',
@@ -1604,19 +1353,13 @@ export default function App() {
       else if (e.ctrlKey && e.key === 'ArrowLeft') handleSkipBackwardClick();
       else if (e.ctrlKey && e.key === 's') toggleShuffling();
       else if (e.ctrlKey && e.key === 't') toggleRepeat();
-      else if (e.ctrlKey && e.key === 'h') toggleIsFavorite();
       else if (e.ctrlKey && e.key === 'y') window.api.theme.changeAppTheme();
-      else if (e.ctrlKey && e.key === 'l') {
-        const currentlyActivePage =
-          store.state.navigationHistory.history[store.state.navigationHistory.pageHistoryIndex];
-        if (currentlyActivePage.pageTitle === 'Lyrics') changeCurrentActivePage('Home');
-        else changeCurrentActivePage('Lyrics');
-      } else if (e.ctrlKey && e.key === 'n')
+      else if (e.ctrlKey && e.key === 'n')
         updatePlayerType(store.state.playerType === 'mini' ? 'normal' : 'mini');
       else if (e.ctrlKey && e.key === 'q') {
         const currentlyActivePage =
           store.state.navigationHistory.history[store.state.navigationHistory.pageHistoryIndex];
-        if (currentlyActivePage.pageTitle === 'CurrentQueue') changeCurrentActivePage('Home');
+        if (currentlyActivePage.pageTitle === 'CurrentQueue') changeCurrentActivePage('Songs');
         else changeCurrentActivePage('CurrentQueue');
       } else if (e.ctrlKey && e.key === 'f') changeCurrentActivePage('Search');
       else if (e.ctrlKey && e.key === ']') {
@@ -1693,7 +1436,6 @@ export default function App() {
       handleSkipBackwardClick,
       toggleShuffling,
       toggleRepeat,
-      toggleIsFavorite,
       updatePlayerType,
       changeCurrentActivePage,
       changePromptMenuData,
@@ -1810,10 +1552,6 @@ export default function App() {
     ]);
   }, [addNewNotifications, t, toggleSongPlayback, updateQueueData]);
 
-  const updateEqualizerOptions = useCallback((options: Equalizer) => {
-    storage.equalizerPreset.setEqualizerPreset(options);
-  }, []);
-
   const changeUpNextSongData = useCallback((upNextSongData?: AudioPlayerData) => {
     dispatch({ type: 'UP_NEXT_SONG_DATA_CHANGE', data: upNextSongData });
   }, []);
@@ -1843,15 +1581,13 @@ export default function App() {
       toggleMutedState,
       toggleRepeat,
       toggleShuffling,
-      toggleIsFavorite,
       toggleSongPlayback,
       updateQueueData,
       clearAudioPlayerData,
       updateBodyBackgroundImage,
       updateMultipleSelections,
       toggleMultipleSelections,
-      updateAppUpdatesState,
-      updateEqualizerOptions
+      updateAppUpdatesState
     }),
     [
       updateUserData,
@@ -1877,15 +1613,13 @@ export default function App() {
       toggleMutedState,
       toggleRepeat,
       toggleShuffling,
-      toggleIsFavorite,
       toggleSongPlayback,
       updateQueueData,
       clearAudioPlayerData,
       updateBodyBackgroundImage,
       updateMultipleSelections,
       toggleMultipleSelections,
-      updateAppUpdatesState,
-      updateEqualizerOptions
+      updateAppUpdatesState
     ]
   );
 

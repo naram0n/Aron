@@ -59,7 +59,7 @@ const PlaylistsPage = () => {
   const fetchPlaylistData = useCallback(
     () =>
       window.api.playlistsData.getPlaylistData([], sortingOrder).then((res) => {
-        if (res && res.length > 0) setPlaylists(res);
+        if (res) setPlaylists(res);
         return undefined;
       }),
     [sortingOrder]
@@ -151,54 +151,50 @@ const PlaylistsPage = () => {
               )}
             </div>
           </div>
-          {playlists.length > 0 && (
-            <div className="other-control-container flex">
-              <Button
-                className="select-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
-                iconName={isMultipleSelectionEnabled ? 'remove_done' : 'checklist'}
-                clickHandler={() =>
-                  toggleMultipleSelections(!isMultipleSelectionEnabled, 'playlist')
-                }
-                tooltipLabel={t(`common.${isMultipleSelectionEnabled ? 'unselectAll' : 'select'}`)}
-              />
-              <Button
-                label={t(`playlistsPage.importPlaylist`)}
-                className="import-playlist-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
-                iconName="publish"
-                clickHandler={(_, setIsDisabled, setIsPending) => {
-                  setIsDisabled(true);
-                  setIsPending(true);
+          <div className="other-control-container flex">
+            <Button
+              className="select-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
+              iconName={isMultipleSelectionEnabled ? 'remove_done' : 'checklist'}
+              clickHandler={() => toggleMultipleSelections(!isMultipleSelectionEnabled, 'playlist')}
+              tooltipLabel={t(`common.${isMultipleSelectionEnabled ? 'unselectAll' : 'select'}`)}
+            />
+            <Button
+              label={t(`playlistsPage.importPlaylist`)}
+              className="import-playlist-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
+              iconName="publish"
+              clickHandler={(_, setIsDisabled, setIsPending) => {
+                setIsDisabled(true);
+                setIsPending(true);
 
-                  return window.api.playlistsData
-                    .importPlaylist()
-                    .finally(() => {
-                      setIsDisabled(false);
-                      setIsPending(false);
-                    })
-                    .catch((err) => console.error(err));
-                }}
-              />
-              <Button
-                label={t(`playlistsPage.addPlaylist`)}
-                className="add-new-playlist-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
-                iconName="add"
-                clickHandler={createNewPlaylist}
-              />
-              <Dropdown
-                name="playlistsSortDropdown"
-                value={sortingOrder}
-                options={playlistSortOptions}
-                onChange={(e) => {
-                  const playlistSortType = e.currentTarget.value as PlaylistSortTypes;
-                  updateCurrentlyActivePageData((currentData) => ({
-                    ...currentData,
-                    sortingOrder: playlistSortType
-                  }));
-                  setSortingOrder(playlistSortType);
-                }}
-              />
-            </div>
-          )}
+                return window.api.playlistsData
+                  .importPlaylist()
+                  .finally(() => {
+                    setIsDisabled(false);
+                    setIsPending(false);
+                  })
+                  .catch((err) => console.error(err));
+              }}
+            />
+            <Button
+              label={t(`playlistsPage.addPlaylist`)}
+              className="add-new-playlist-btn text-sm md:text-lg md:[&>.button-label-text]:hidden md:[&>.icon]:mr-0"
+              iconName="add"
+              clickHandler={createNewPlaylist}
+            />
+            <Dropdown
+              name="playlistsSortDropdown"
+              value={sortingOrder}
+              options={playlistSortOptions}
+              onChange={(e) => {
+                const playlistSortType = e.currentTarget.value as PlaylistSortTypes;
+                updateCurrentlyActivePageData((currentData) => ({
+                  ...currentData,
+                  sortingOrder: playlistSortType
+                }));
+                setSortingOrder(playlistSortType);
+              }}
+            />
+          </div>
         </div>
 
         <div className="playlists-container appear-from-bottom flex h-full flex-wrap delay-100">
@@ -212,6 +208,11 @@ const PlaylistsPage = () => {
                 return <Playlist index={index} selectAllHandler={selectAllHandler} {...playlist} />;
               }}
             />
+          )}
+          {playlists.length === 0 && (
+            <p className="my-[10%] w-full text-center text-xl text-font-color-black dark:text-font-color-white">
+              {t('playlistsPage.empty')}
+            </p>
           )}
         </div>
       </>

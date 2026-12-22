@@ -7,18 +7,13 @@ import { useStore } from '@tanstack/react-store';
 import { store } from '@renderer/store';
 
 const SongControlsAndSeekbarContainer = () => {
-  const isAFavorite = useStore(store, (state) => state.currentSongData.isAFavorite);
-  const isKnownSource = useStore(store, (state) => state.currentSongData.isKnownSource);
-  const currentlyActivePage = useStore(store, (state) => state.currentlyActivePage);
   const isShuffling = useStore(store, (state) => state.player.isShuffling);
   const isRepeating = useStore(store, (state) => state.player.isRepeating);
   const isCurrentSongPlaying = useStore(store, (state) => state.player.isCurrentSongPlaying);
   const isPlayerStalled = useStore(store, (state) => state.player.isPlayerStalled);
 
   const {
-    changeCurrentActivePage,
     updateQueueData,
-    toggleIsFavorite,
     toggleRepeat,
     toggleSongPlayback,
     handleSkipForwardClick,
@@ -34,20 +29,6 @@ const SongControlsAndSeekbarContainer = () => {
   return (
     <div className="song-controls-and-seekbar-container flex flex-col items-center justify-center py-2">
       <div className="controls-container flex w-2/3 max-w-sm items-center justify-around px-2 lg:w-4/5 lg:p-0 [&>div.active_span.icon]:!text-font-color-highlight [&>div.active_span.icon]:opacity-100 dark:[&>div.active_span.icon]:!text-dark-font-color-highlight">
-        <Button
-          className={`like-btn !mr-0 !rounded-none !border-0 bg-transparent !p-0 outline-1 outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:bg-font-color-highlight after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:!outline dark:bg-transparent dark:after:bg-dark-font-color-highlight dark:hover:bg-transparent ${
-            isAFavorite && 'active after:opacity-100'
-          } ${!isKnownSource && '!cursor-none brightness-50'}`}
-          tooltipLabel={isKnownSource ? t('player.likeDislike') : t('player.likeDislikeDisabled')}
-          iconName="favorite"
-          iconClassName={`${
-            isAFavorite
-              ? 'material-icons-round !text-font-color-highlight dark:!text-dark-font-color-highlight !opacity-100'
-              : 'material-icons-round-outlined'
-          } icon cursor-pointer !text-2xl leading-none text-font-color-black opacity-60 transition-opacity hover:opacity-80 dark:text-font-color-white`}
-          clickHandler={() => isKnownSource && toggleIsFavorite(!isAFavorite)}
-        />
-
         <Button
           className={`shuffle-btn !m-0 flex items-center justify-center !rounded-none !border-0 bg-transparent !p-0 outline-1 outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:bg-font-color-highlight after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:!outline dark:bg-transparent dark:after:bg-dark-font-color-highlight dark:hover:bg-transparent ${
             isShuffling && 'active after:opacity-100'
@@ -101,23 +82,6 @@ const SongControlsAndSeekbarContainer = () => {
             '!text-font-color-highlight dark:!text-dark-font-color-highlight !opacity-100'
           }`}
           clickHandler={() => toggleRepeat()}
-        />
-
-        <Button
-          className={`lyrics-btn !m-0 !rounded-none !border-0 bg-transparent !p-0 outline-1 outline-offset-1 after:absolute after:h-1 after:w-1 after:translate-y-4 after:rounded-full after:bg-font-color-highlight after:opacity-0 after:transition-opacity hover:bg-transparent focus-visible:!outline dark:bg-transparent dark:after:bg-dark-font-color-highlight dark:hover:bg-transparent ${
-            currentlyActivePage.pageTitle === 'Lyrics' && 'active after:opacity-100'
-          }`}
-          tooltipLabel={t('player.lyrics')}
-          iconName="notes"
-          iconClassName={`material-icons-round !text-2xl opacity-60 transition-opacity hover:opacity-80 ${
-            currentlyActivePage.pageTitle === 'Lyrics' &&
-            '!text-font-color-highlight dark:!text-dark-font-color-highlight !opacity-100'
-          }`}
-          clickHandler={() =>
-            currentlyActivePage.pageTitle === 'Lyrics'
-              ? changeCurrentActivePage('Home')
-              : changeCurrentActivePage('Lyrics')
-          }
         />
       </div>
       <SeekBarContainer />

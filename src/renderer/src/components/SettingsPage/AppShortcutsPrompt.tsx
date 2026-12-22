@@ -15,7 +15,6 @@ interface ShortcutCategory {
   shortcuts: Shortcut[];
 }
 
-const enterKey = i18n.t('appShortcutsPrompt.enterKey');
 const spaceKey = i18n.t('appShortcutsPrompt.spaceKey');
 const ctrlKey = i18n.t('appShortcutsPrompt.ctrlKey');
 const shiftKey = i18n.t('appShortcutsPrompt.shiftKey');
@@ -26,7 +25,6 @@ const upArrowKey = i18n.t('appShortcutsPrompt.upArrowKey');
 const downArrowKey = i18n.t('appShortcutsPrompt.downArrowKey');
 const homeKey = i18n.t('appShortcutsPrompt.homeKey');
 const mouseClick = i18n.t('appShortcutsPrompt.mouseClick');
-const doubleClick = i18n.t('appShortcutsPrompt.doubleClick');
 
 const shortcutData: ShortcutCategory[] = [
   {
@@ -73,10 +71,6 @@ const shortcutData: ShortcutCategory[] = [
         keys: [ctrlKey, 'T']
       },
       {
-        label: i18n.t('appShortcutsPrompt.toggleFavorite'),
-        keys: [ctrlKey, 'H']
-      },
-      {
         label: i18n.t('appShortcutsPrompt.upPlaybackRate'),
         keys: [ctrlKey, ']']
       },
@@ -107,10 +101,6 @@ const shortcutData: ShortcutCategory[] = [
         keys: [ctrlKey, 'N']
       },
       {
-        label: i18n.t('appShortcutsPrompt.goToLyrics'),
-        keys: [ctrlKey, 'L']
-      },
-      {
         label: i18n.t('appShortcutsPrompt.goToQueue'),
         keys: [ctrlKey, 'Q']
       },
@@ -126,36 +116,6 @@ const shortcutData: ShortcutCategory[] = [
       {
         label: i18n.t('appShortcutsPrompt.selectMultipleItems'),
         keys: [shiftKey, mouseClick]
-      }
-    ]
-  },
-  {
-    shortcutCategoryTitle: i18n.t('appShortcutsPrompt.lyrics'),
-    shortcuts: [
-      {
-        label: i18n.t('appShortcutsPrompt.playNextLyricsLine'),
-        keys: [altKey, downArrowKey]
-      },
-      {
-        label: i18n.t('appShortcutsPrompt.playPrevLyricsLine'),
-        keys: [altKey, upArrowKey]
-      }
-    ]
-  },
-  {
-    shortcutCategoryTitle: i18n.t('appShortcutsPrompt.lyricsEditor'),
-    shortcuts: [
-      {
-        label: i18n.t('appShortcutsPrompt.selectNextLyricsLine'),
-        keys: [enterKey]
-      },
-      {
-        label: i18n.t('appShortcutsPrompt.selectPrevLyricsLine'),
-        keys: [shiftKey, enterKey]
-      },
-      {
-        label: i18n.t('appShortcutsPrompt.selectCustomLyricsLine'),
-        keys: [doubleClick]
       }
     ]
   },

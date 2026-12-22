@@ -9,8 +9,7 @@ const AppStats = () => {
     songs: 0,
     artists: 0,
     albums: 0,
-    playlists: 0,
-    genres: 0
+    playlists: 0
   });
 
   useEffect(() => {
@@ -50,18 +49,6 @@ const AppStats = () => {
       })
       .catch((err) => console.error(err));
 
-    window.api.genresData
-      .getGenresData()
-      .then((genres) => {
-        if (Array.isArray(genres))
-          return setStats((prevStats) => ({
-            ...prevStats,
-            genres: genres.length
-          }));
-        return undefined;
-      })
-      .catch((err) => console.error(err));
-
     window.api.playlistsData
       .getPlaylistData()
       .then((playlists) => {
@@ -94,9 +81,6 @@ const AppStats = () => {
           case 'playlists':
             keyName = t(`common.playlist`, { count: value });
             break;
-          case 'genres':
-            keyName = t(`common.genre`, { count: value });
-            break;
 
           default:
             break;
@@ -119,7 +103,7 @@ const AppStats = () => {
   );
 
   return (
-    <div className="mx-auto my-8 grid max-w-4xl grid-cols-5 rounded-lg border-[3px] border-background-color-2 dark:border-dark-background-color-2">
+    <div className="mx-auto my-8 grid max-w-4xl grid-cols-4 rounded-lg border-[3px] border-background-color-2 dark:border-dark-background-color-2">
       {statComponents}
     </div>
   );

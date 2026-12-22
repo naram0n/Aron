@@ -8,7 +8,6 @@ import { getPlaylistData, getSongsData } from '../filesystem';
 import { appPreferences } from '../../../package.json';
 import addNewPlaylist from './addNewPlaylist';
 import addSongsToPlaylist from './addSongsToPlaylist';
-import toggleLikeSongs from './toggleLikeSongs';
 
 const DEFAULT_EXPORT_DIALOG_OPTIONS: OpenDialogOptions = {
   title: `Select a Destination where your M3U8 file is`,
@@ -88,12 +87,7 @@ const importPlaylist = async () => {
 
             if (availablePlaylist) {
               try {
-                if (availablePlaylist.playlistId === 'Favorites') {
-                  const newAvailSongIds = availSongIdsForPlaylist.filter(
-                    (id) => !availablePlaylist.songs.includes(id)
-                  );
-                  await toggleLikeSongs(newAvailSongIds, true);
-                } else addSongsToPlaylist(availablePlaylist.playlistId, availSongIdsForPlaylist);
+                addSongsToPlaylist(availablePlaylist.playlistId, availSongIdsForPlaylist);
                 logger.debug(
                   `Imported ${availSongIdsForPlaylist.length} songs to the existing '${availablePlaylist.name}' playlist.`,
                   {

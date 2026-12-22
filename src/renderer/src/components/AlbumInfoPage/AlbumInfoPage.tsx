@@ -6,23 +6,19 @@ import MainContainer from '../MainContainer';
 import Song from '../SongsPage/Song';
 import TitleContainer from '../TitleContainer';
 import AlbumImgAndInfoContainer from './AlbumImgAndInfoContainer';
-import OnlineAlbumInfoContainer from './OnlineAlbumInfoContainer';
 import { songSortOptions } from '../SongsPage/SongOptions';
-import type { LastFMAlbumInfo } from 'src/types/last_fm_album_info_api';
 import VirtualizedList from '../VirtualizedList';
 import { useStore } from '@tanstack/react-store';
 import { store } from '../../store';
 
 interface AlbumContentReducer {
   albumData: Album;
-  otherAlbumData?: LastFMAlbumInfo;
   songsData: SongData[];
   sortingOrder: SongSortTypes;
 }
 
 type AlbumContentReducerActions =
   | 'ALBUM_DATA_UPDATE'
-  | 'OTHER_ALBUM_DATA_UPDATE'
   | 'SONGS_DATA_UPDATE'
   | 'UPDATE_SORTING_ORDER';
 
@@ -36,11 +32,6 @@ const reducer = (
       return {
         ...state,
         albumData: action.data
-      };
-    case 'OTHER_ALBUM_DATA_UPDATE':
-      return {
-        ...state,
-        otherAlbumData: action.data
       };
     case 'SONGS_DATA_UPDATE':
       return {
@@ -81,17 +72,6 @@ const AlbumInfoPage = () => {
     () => currentlyActivePage?.data?.albumId as string,
     [currentlyActivePage?.data?.albumId]
   );
-
-  useEffect(() => {
-    if (albumId)
-      window.api.albumsData
-        .getAlbumInfoFromLastFM(albumId)
-        .then((res) => {
-          if (res) dispatch({ type: 'OTHER_ALBUM_DATA_UPDATE', data: res });
-          return undefined;
-        })
-        .catch((err) => console.error(err));
-  }, [albumId]);
 
   const fetchAlbumData = useCallback(() => {
     if (albumId) {
@@ -151,8 +131,7 @@ const AlbumInfoPage = () => {
           if (
             event.dataType === 'songs/deletedSong' ||
             event.dataType === 'songs/newSong' ||
-            event.dataType === 'blacklist/songBlacklist' ||
-            (event.dataType === 'songs/likes' && event.eventData.length > 1)
+            event.dataType === 'blacklist/songBlacklist'
           )
             fetchAlbumSongs();
         }
@@ -177,16 +156,10 @@ const AlbumInfoPage = () => {
     [albumContent.songsData, albumContent.albumData.albumId, createQueue, playSong]
   );
 
-  const listItems = useMemo(() => {
-    const items: (Album | SongData | LastFMAlbumInfo)[] = [
-      albumContent.albumData,
-      ...albumContent.songsData
-    ];
-
-    if (albumContent?.otherAlbumData) items.push(albumContent.otherAlbumData);
-
-    return items;
-  }, [albumContent.albumData, albumContent?.otherAlbumData, albumContent.songsData]);
+  const listItems = useMemo(
+    () => [albumContent.albumData, ...albumContent.songsData],
+    [albumContent.albumData, albumContent.songsData]
+  );
 
   return (
     <MainContainer
@@ -284,21 +257,12 @@ const AlbumInfoPage = () => {
               <Song
                 key={index}
                 index={index}
-                isIndexingSongs={preferences?.isSongIndexingEnabled}
                 onPlayClick={handleSongPlayBtnClick}
                 selectAllHandler={selectAllHandler}
                 {...item}
-                trackNo={
+                albumTrackNo={
                   preferences?.showTrackNumberAsSongIndex ? (item.trackNo ?? '--') : undefined
                 }
-              />
-            );
-
-          if ('sortedAllTracks' in item)
-            return (
-              <OnlineAlbumInfoContainer
-                albumTitle={albumContent.albumData.title}
-                otherAlbumData={item}
               />
             );
 
