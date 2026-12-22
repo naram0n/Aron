@@ -49,6 +49,7 @@ import noraAppIcon from '../../resources/logo_light_mode.png?asset';
 import logger from './logger';
 import roundTo from '../common/roundTo';
 import { createReadStream, existsSync, statSync } from 'fs';
+import { Readable } from 'stream';
 
 // / / / / / / / CONSTANTS / / / / / / / / /
 
@@ -445,9 +446,10 @@ const handleFileProtocol = async (request: GlobalRequest): Promise<GlobalRespons
 
     const mimeType = mime.getType(filePath) || 'application/octet-stream';
 
-    const stream = createReadStream(filePath, { start, end });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return new Response(stream as any, {
+    // Passing the Node stream straight to Response crashes the main process when the player drops a
+    // request just as the file finishes: undici then closes a stream that is already closed.
+    const stream = Readable.toWeb(createReadStream(filePath, { start, end }));
+    return new Response(stream as ReadableStream, {
       status: range ? 206 : 200,
       headers: {
         'Content-Type': mimeType,
