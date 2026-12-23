@@ -1,0 +1,314 @@
+//! Uses the real interface without a window.
+
+use std::path::{Path, PathBuf};
+
+use eframe::egui::{self, Key, Modifiers, accesskit::Role, vec2};
+use egui_kittest::{Harness, kittest::Queryable};
+
+use crate::{
+    app::{App, Mode, Page},
+    model::*,
+    store::{SONGS, Store},
+};
+
+fn harness(dir: &Path, size: egui::Vec2) -> Harness<'static, Option<App>> {
+    let dir = dir.to_path_buf();
+    let mut harness = Harness::builder()
+        .with_size(size)
+        .with_max_steps(20)
+        .allow_missing_glyphs()
+        .build_ui_state(
+            move |ui, app: &mut Option<App>| {
+                let app = app.get_or_insert_with(|| {
+                    super::theme::install(ui.ctx());
+                    let system = egui_system_font_provider::SystemFontProvider::new();
+                    ui.ctx().add_font_provider(std::sync::Arc::new(system));
+                    let store = Store::open(&dir).unwrap();
+                    App::new(ui.ctx().clone(), dir.clone(), store, 0).unwrap()
+                });
+                app.tick();
+                app.draw(ui);
+            },
+            None,
+        );
+    harness.run_steps(3);
+    harness
+}
+
+fn library(name: &str, songs: usize) -> PathBuf {
+    let dir = crate::test_dir(name);
+    let store = Store::open(&dir).unwrap();
+    for i in 1..=songs {
+        let song = Song {
+            id: i as SongId,
+            title: format!("Song {i:05}"),
+            artists: vec![format!("Artist {}", i % 700)],
+            album: format!("Album {}", i % 1500),
+            path: format!("Z:\\nowhere\\{i}.mp3").into(),
+            duration: 100.0,
+            year: 2000,
+            ..Default::default()
+        };
+        store.put(SONGS, song.id, &song);
+    }
+    store.put_meta("started", &true);
+    store.flush();
+    dir
+}
+
+fn app<'a>(h: &'a mut Harness<'static, Option<App>>) -> &'a mut App {
+    h.state_mut().as_mut().unwrap()
+}
+
+#[test]
+fn playlists_queue_and_search_work_together() {
+    let dir = library("ui", 30);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+
+    // Select three songs with the mouse and make a playlist of them.
+    let row = |i: usize| format!("Song {i:05} by Artist {i}");
+    h.get_by_label(&row(2)).click();
+    h.run_steps(2);
+    h.get_by_label(&row(4)).click_modifiers(Modifiers::SHIFT);
+    h.run_steps(2);
+    assert_eq!(app(&mut h).view.selected.len(), 3);
+    let chosen = [2, 3, 4];
+    app(&mut h).create_playlist("Mine", chosen.to_vec(), None);
+
+    h.get_by_role_and_label(Role::Tab, "Playlists").click();
+    h.run_steps(3);
+    assert!(app(&mut h).view.selected.is_empty(), "leaving a page clears the selection");
+    h.get_by_label("Mine").click();
+    h.run_steps(3);
+    assert!(matches!(app(&mut h).page(), Page::Playlist(1)));
+
+    // The files don't exist, so nothing really plays, but the queue must be right.
+    app(&mut h).settings.shuffle = false;
+    let ids = chosen.to_vec();
+    app(&mut h).play_list(&ids, Some(3), false);
+    assert_eq!((app(&mut h).queue.ids.clone(), app(&mut h).queue.at), (ids, 1));
+
+    // Search by keyboard.
+    h.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    h.run_steps(3);
+    assert_eq!(*app(&mut h).page(), Page::Search);
+    h.get_by_role(Role::TextInput).type_text("song 00017");
+    h.run_steps(4);
+    h.get_by_label(&row(17));
+    assert!(h.query_by_label(&row(18)).is_none());
+
+    // Typing a space must not start or stop the music.
+    let playing = app(&mut h).playing;
+    h.key_press(Key::Space);
+    h.run_steps(2);
+    assert_eq!(app(&mut h).playing, playing);
+
+    // Forgetting a song also takes it out of playlists and the queue.
+    app(&mut h).forget(&[3]);
+    assert_eq!(app(&mut h).lib.playlists[&1].songs, [2, 4]);
+    assert!(!app(&mut h).queue.ids.contains(&3));
+
+    // Everything is still there after a restart.
+    app(&mut h).shut_down();
+    drop(h);
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    assert_eq!(app(&mut h).lib.songs.len(), 29);
+    assert_eq!(app(&mut h).lib.playlists[&1].songs, [2, 4]);
+    assert_eq!(app(&mut h).queue.ids, [2, 4]);
+}
+
+#[test]
+fn every_page_draws_at_every_size() {
+    let dir = library("pages", 30);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    app(&mut h).create_playlist("List", vec![1, 2], None);
+    app(&mut h).create_playlist("Empty", vec![], None);
+    let pages = [
+        Page::Search,
+        Page::Songs,
+        Page::Playlists,
+        Page::Playlist(1),
+        Page::Playlist(2),
+        Page::Playlist(99),
+        Page::Folders,
+        Page::Folder("Z:\\nowhere".into()),
+        Page::Artists,
+        Page::Artist("Artist 5".into()),
+        Page::Artist("Nobody".into()),
+        Page::Albums,
+        Page::Album("Album 5".into()),
+        Page::Queue,
+        Page::SongInfo(1),
+        Page::SongInfo(999),
+        Page::Editor(1),
+        Page::Settings,
+    ];
+    for size in [vec2(1280.0, 760.0), vec2(720.0, 500.0)] {
+        h.set_size(size);
+        for theme in [ThemeChoice::Dark, ThemeChoice::Light] {
+            app(&mut h).settings.theme = theme;
+            for page in pages.clone() {
+                app(&mut h).go(page);
+                h.run_steps(2);
+            }
+        }
+    }
+    for mode in [Mode::Full, Mode::Mini] {
+        app(&mut h).mode = mode;
+        h.set_size(vec2(300.0, 220.0));
+        h.run_steps(3);
+    }
+}
+
+#[test]
+fn the_mini_player_leads_back() {
+    let dir = library("mini", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    app(&mut h).queue.set(vec![1, 2], None, false);
+    app(&mut h).now = Some(1);
+    app(&mut h).mode = Mode::Mini;
+    h.set_size(vec2(340.0, 252.0));
+    h.run_steps(3);
+    assert!(h.query_by_label("Back to the full window").is_none(), "only shown when needed");
+    h.hover_at(egui::pos2(170.0, 100.0));
+    h.run_steps(3);
+    h.get_by_label("Back to the full window").click();
+    h.run_steps(3);
+    assert!(app(&mut h).mode == Mode::Normal);
+
+    // And without a mouse.
+    app(&mut h).mode = Mode::Mini;
+    h.remove_cursor();
+    h.run_steps(3);
+    for _ in 0..12 {
+        h.key_press(Key::Tab);
+        h.run_steps(2);
+        if h.query_by_label("Back to the full window").is_some_and(|b| b.is_focused()) {
+            h.key_press(Key::Enter);
+            h.run_steps(2);
+            break;
+        }
+    }
+    assert!(app(&mut h).mode == Mode::Normal);
+}
+
+#[test]
+fn escape_always_leaves_full_screen() {
+    let dir = library("full", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    for now in [None, Some(1)] {
+        app(&mut h).now = now;
+        app(&mut h).mode = Mode::Full;
+        h.run_steps(2);
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(app(&mut h).mode == Mode::Normal, "{now:?}");
+    }
+}
+
+/// cargo test --profile quick big_library -- --ignored --nocapture
+#[test]
+#[ignore]
+fn big_library_stays_fast() {
+    let dir = library("big", 20_000);
+    let start = std::time::Instant::now();
+    let mut h = harness(&dir, vec2(1600.0, 1000.0));
+    println!("start with 20,000 songs: {:?}", start.elapsed());
+    for page in [Page::Songs, Page::Artists, Page::Albums, Page::Search] {
+        if page == Page::Search {
+            app(&mut h).view.search = "song 7".into();
+        }
+        app(&mut h).go(page.clone());
+        let first = std::time::Instant::now();
+        h.step();
+        let first = first.elapsed();
+        h.hover_at(egui::pos2(900.0, 500.0));
+        let start = std::time::Instant::now();
+        for _ in 0..200 {
+            h.event(egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(0.0, -900.0),
+                phase: egui::TouchPhase::Move,
+                modifiers: Modifiers::NONE,
+                source: egui::MouseWheelSource::Wheel,
+            });
+            h.step();
+        }
+        let each = start.elapsed() / 200;
+        println!("{page:?}: first frame {first:?}, scrolling {each:?} per frame");
+        assert!(each.as_millis() < 8, "{page:?} is too slow to scroll smoothly");
+    }
+}
+
+/// Pictures of every page, from the library in ARON_DATA_DIR into ARON_SHOTS.
+#[test]
+#[ignore]
+fn pictures() {
+    let dir = PathBuf::from(std::env::var_os("ARON_DATA_DIR").expect("ARON_DATA_DIR"));
+    let out = PathBuf::from(std::env::var_os("ARON_SHOTS").expect("ARON_SHOTS"));
+    let mut h = harness(&dir, vec2(1440.0, 860.0));
+    app(&mut h).settings.muted = true;
+    app(&mut h).toggle_mute();
+    app(&mut h).toggle_mute();
+    while app(&mut h).scan.running {
+        h.step();
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let songs: Vec<SongId> = {
+        let mut ids: Vec<_> = app(&mut h).lib.songs.keys().copied().collect();
+        app(&mut h).lib.sort(&mut ids, Sort::NewestAdded);
+        ids
+    };
+    if app(&mut h).lib.playlists.is_empty() {
+        app(&mut h).create_playlist("Newest", songs[..40].to_vec(), None);
+        app(&mut h).create_playlist("Nothing yet", vec![], None);
+    }
+    app(&mut h).queue.set(songs[..60].to_vec(), None, false);
+    app(&mut h).now = Some(songs[0]);
+    let song = app(&mut h).lib.songs[&songs[0]].clone();
+    let shot = |h: &mut Harness<'static, Option<App>>, name: &str| {
+        for _ in 0..12 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(40));
+        }
+        h.render().unwrap().save(out.join(format!("{name}.png"))).unwrap();
+    };
+    app(&mut h).view.search = "love".into();
+    app(&mut h).toasts.clear();
+    let pages = [
+        ("songs", Page::Songs),
+        ("search", Page::Search),
+        ("playlists", Page::Playlists),
+        ("playlist", Page::Playlist(1)),
+        ("folders", Page::Folders),
+        ("artists", Page::Artists),
+        ("artist", Page::Artist(song.artists.first().cloned().unwrap_or_default())),
+        ("albums", Page::Albums),
+        ("album", Page::Album(song.album.clone())),
+        ("queue", Page::Queue),
+        ("song", Page::SongInfo(song.id)),
+        ("settings", Page::Settings),
+    ];
+    for (name, page) in pages {
+        app(&mut h).go(page);
+        shot(&mut h, name);
+    }
+    app(&mut h).open_editor(song.id);
+    shot(&mut h, "editor");
+    app(&mut h).settings.theme = ThemeChoice::Light;
+    app(&mut h).go(Page::Songs);
+    shot(&mut h, "songs-light");
+    app(&mut h).ask(crate::app::Action::Reset);
+    shot(&mut h, "dialog-light");
+    app(&mut h).dialog = None;
+    app(&mut h).settings.theme = ThemeChoice::Dark;
+    app(&mut h).mode = Mode::Full;
+    shot(&mut h, "full");
+    app(&mut h).mode = Mode::Mini;
+    h.set_size(vec2(340.0, 252.0));
+    shot(&mut h, "mini");
+    app(&mut h).mode = Mode::Normal;
+    h.set_size(vec2(720.0, 500.0));
+    shot(&mut h, "small");
+}

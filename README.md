@@ -1,191 +1,33 @@
- <h1 align="center">
-   <img class="logo" src="resources/other/nora_logo_banner.webp">
-   <!-- <p>Nora Player</p> -->
- </h1>
+<p align="center"><img src="assets/logo.png" width="96" alt=""></p>
 
- <div align="center">
-  <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/Sandakan/Nora/total?label=all%20time%20downloads&style=for-the-badge">
-  <img alt="GitHub release (latest by date)" src="https://img.shields.io/github/downloads/Sandakan/Nora/v3.1.0-stable/total?style=for-the-badge">
-  <img alt="GitHub package.json version" src="https://img.shields.io/github/package-json/v/Sandakan/Nora?color=blue&label=latest%20version&style=for-the-badge">
-  <a href="https://github.com/Sandakan/Nora/blob/master/LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/Sandakan/Nora?style=for-the-badge"></a>
-  <a href="https://github.com/Sandakan/Nora/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/Sandakan/Oto-Music-for-Desktop?style=for-the-badge"></a>
-  <img alt="GitHub Workflow Status" src="https://img.shields.io/github/actions/workflow/status/Sandakan/Nora/build.yml?branch=master&style=for-the-badge">
-  <br/>
-  <br/>
-  <a title="Crowdin" target="_blank" href="https://crowdin.com/project/nora"><img src="https://badges.crowdin.net/nora/localized.svg"></a>
- </div>
+# Aron
 
- <br/>
+A small, fast music player for Windows, made for big libraries. It is Nora spelled backwards: a
+rebuild in Rust of [Nora](https://github.com/Sandakan/Nora) by Sandakan Nipunajith, without the
+parts I don't use.
 
-<div align="center">
-Nora is an elegant music player built using Electron and React. 
-<br>
-Inspired from <a href="https://play.google.com/store/apps/details?id=com.piyush.music&gl=us">Oto Music (Android)</a> by Piyush Mamidwar.
-</div>
+- Songs, artists, albums, folders and playlists, with sorting, filters and a typo-tolerant search
+- Plays mp3, flac, opus, ogg, wav, aac and m4a, at 0.25 to 4 times the speed
+- Edits tags and covers, and looks them up on iTunes and Deezer when asked
+- Mini player, full screen, media keys, taskbar buttons and tray icon
+- Imports a Nora library, including playlists and listening counts, in Settings
 
-<br/>
+Artist pictures come from Deezer. Nothing else is sent anywhere.
 
-<div align="center">
-  <a href="#app-features">Features</a> &bull;
-  <a href="#build-this-project-on-your-system">Build on your system</a> &bull;
-  <a href="#user-feedback">User feedback</a> &bull;
-  <a href="/changelog.md">Changelog</a> &bull;
-  <a href="https://github.com/Sandakan/Nora/releases">Download</a>
-</div>
+## Build
 
-<br/>
+Needs [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
 
-![Nora Banner Artwork](/resources/other/artwork%200.webp)
-
-<br/>
-
-With simplicity and design in mind, this app was made to overcome problems when using default music apps on platforms that lack essential features.
-
-<br>
-
-## How do I download Nora?
-
-Go to **[Releases page](https://github.com/Sandakan/Nora/releases) > Assets > and choose the appropriate download** or [just click here to download the latest version of Nora](https://github.com/Sandakan/Nora/releases/latest).
-
-## App features
-
-It packs a horizon of features including,
-
-- [x] Organize your songs, artists, albums, and playlists with ease.
-- [x] Create playlists that meet your needs.
-- [x] Sing along with song lyrics[^1].
-- [x] Support for synced lyrics.
-- [x] Keep your favorite songs and artists close to you.
-- [x] Read your favorite artist's biography.
-- [ ] Personalized music shuffling[^2].(Upcoming)
-- [x] Change between Light and Dark themes with ease.
-- [x] A mini-player to help focus on what matters at the moment.
-- [x] Edit the metadata of your songs easily and conveniently [^3].
-- [x] Search through your library with the help of song filters.
-
-<br>
-
-![Latest Version Artwork](/resources/other/release%20artworks/whats-new-v3.1.0-stable.webp)
-
-Visit the [release notes](/changelog.md) to see what's new on the latest release.</p>
-
-<br>
-
-![Support for Online and Offline Lyrics Artwork](/resources/other/artwork%201.webp)
-
-![Switch between Dark and Light Modes Artwork](/resources/other/artwork%202.webp)
-
-![Support for Last.FM Scrobbling](/resources/other/artwork%209.webp)
-
-![Organize your music library with ease Artwork](/resources/other/artwork%203.webp)
-
-![See how your favorite artists appear on songs and albums Artwork](/resources/other/artwork%204.webp)
-
-![Keep your favorites closer to you Artwork](/resources/other/artwork%205.webp)
-
-![Search through your music library easily and efficiently Artwork](/resources/other/artwork%206.webp)
-
-![Edit song metadata and organize your library Artwork](/resources/other/artwork%207.webp)
-
-![Listen with the mini player Artwork](/resources/other/artwork%208.webp)
-
-<br/>
-
-## User Feedback
-
-<br>
-
-<div align="center"> 
-  <div>
-    <h3><i>" A sleek music player with a modern design, this solution seeks to provide users with a seamless experience when it comes to listening to their favorite local tunes. "</i></h3>
-    <a href="https://www.softpedia.com/get/Multimedia/Audio/Audio-Players/Oto-Music-for-Desktop.shtml"><i>Robert Condorache &bull; Softpedia </i></a>
-  </div> 
-</div>
-
-<br>
-
-<div align="center"> &bull; &bull; &bull; </div>
-
-<br>
-
-<div align="center"> 
-  <div>
-    <h3><i>" The application interface adopts rounded corners in a large area, the fonts and icons are round and cute, and the visual effect is very comfortable. "</i></h3>
-    <a href="https://sspai.com/post/78669"><i>Apps Worth Watching in the Near Future &bull; SSPAI</i></a>
-  </div> 
-</div>
-
-<br>
-
-<div align="center"> &bull; &bull; &bull; </div>
-
-<br>
-
-<div align="center"> 
-  <div>
-    <h3><i>" Just found the most beautiful music player for Windows: Nora "</i></h3>
-    <a href="https://www.reddit.com/r/windowsapps/comments/11xgg99/just_found_the_most_beautiful_music_player_for/"><i>r/windowapps &bull; Reddit</i></a>
-  </div> 
-</div>
-
-<br><br>
-
-## Build this project on your system
-
-<br/>
-
-Clone the project
-
-```bash
-  git clone https://github.com/Sandakan/Nora
+```
+cargo build --release      # makes target\release\aron.exe
+cargo test
+cargo test --release -- --ignored big_library --nocapture     # speed with 20,000 songs
 ```
 
-Go to the project's folder
+The library lives in `%APPDATA%\aron`. Set `ARON_DATA_DIR` to another folder to try things without
+touching it.
 
-```bash
-  cd Nora
-```
+## Licence
 
-Install dependencies
-
-```bash
-  npm install
-```
-
-Run
-
-```bash
-  npm start
-```
-
-<!-- <br>
-
-This project is built using [Electron React Boilerplate](https://github.com/electron-react-boilerplate/electron-react-boilerplate). -->
-
-<br>
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Sandakan/Nora&type=Date)](https://star-history.com/#Sandakan/Nora&Date)
-
-## Feedback
-
-If you have any feedback about bugs, feature requests, etc. about the app, please let me know through the official [Nora Discord server](https://discord.gg/c5rGKnBs4y), or my [email](mailto:sandakannipunajith@gmail.com).
-
-<br>
-
- <center>
-     Made with <span class="heart">&#10084;</span> by Sandakan Nipunajith.
-    <br>
-    Love, Sri Lanka.
- </center>
-
-<br>
-
-- ##### Every song, artist, album, and song cover used in this demonstration is not owned by myself but owned by their respective owners. They were used for demonstration purposes only. I value all the copyrights of the owners of the above assets.
-
-[^1]: The song lyrics use the [SongLyrics](https://www.npmjs.com/package/songlyrics) package and an implementation from the [MxLRC](https://github.com/fashni/MxLRC) package under the hood.
-
-[^2]: Personalized shuffles and playlists are generated by analyzing the user's listening patterns and the number of times each song gets played.
-
-[^3]: Currently, the app only supports editing mp3 files due to some limitations of the dependencies.
+MIT, see [LICENSE.txt](LICENSE.txt). The design, icon and default covers are from Nora. The fonts are
+Poppins (SIL Open Font License) and Material Symbols (Apache License 2.0).
