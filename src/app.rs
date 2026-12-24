@@ -171,9 +171,15 @@ impl<T> Memo<T> {
 #[derive(Default)]
 pub struct View {
     pub selected: HashSet<SongId>,
+    /// Plain clicks add songs to the selection, instead of playing or opening something.
+    pub selecting: bool,
     /// Row that shift-click selects from.
     pub anchor: usize,
     pub search: String,
+    /// What the page's own search box says.
+    pub filter: String,
+    /// The same for the "Add to playlist" menu, and when that was last drawn.
+    pub menu_filter: (String, u64),
     pub search_filter: u8,
     pub focus_search: bool,
     pub list: Memo<Vec<SongId>>,
@@ -529,6 +535,8 @@ impl App {
     }
     fn page_changed(&mut self) {
         self.view.selected.clear();
+        self.view.selecting = false;
+        self.view.filter.clear();
         self.view.anchor = 0;
         self.view.dragging = None;
         self.view.scroll_to_current = *self.page() == Page::Queue;

@@ -157,6 +157,143 @@ fn unorganized_holds_the_songs_in_no_playlist() {
 }
 
 #[test]
+fn search_results_go_into_a_playlist_together() {
+    let dir = library("select", 12);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    let list = app(&mut h).create_playlist("Mix", vec![], None);
+    app(&mut h).go(Page::Search);
+    app(&mut h).settings.fuzzy_search = false;
+    app(&mut h).view.search = "song 0000".into();
+    app(&mut h).view.search_filter = 1;
+    h.run_steps(3);
+
+    // Plain clicks add up, also on the cover, and a click on the artist doesn't leave the page.
+    h.get_by_label("Select").click();
+    h.run_steps(2);
+    h.get_by_label("Song 00002 by Artist 2").click();
+    h.run_steps(2);
+    h.get_by_label("Select Song 00004").click();
+    h.run_steps(2);
+    h.get_by_label("Artist 6").click();
+    h.run_steps(2);
+    assert_eq!(*app(&mut h).page(), Page::Search);
+    assert_eq!(app(&mut h).view.selected, [2, 4, 6].into());
+    h.get_by_label("Song 00002 by Artist 2").click();
+    h.run_steps(2);
+    assert_eq!(app(&mut h).view.selected, [4, 6].into());
+
+    // Everything found, and only that.
+    h.get_by_label("Select all").click();
+    h.run_steps(2);
+    h.get_by_label_contains("Add to playlist").click();
+    h.run_steps(3);
+    h.get_by_label("Mix").click();
+    h.run_steps(3);
+    assert_eq!(app(&mut h).lib.playlists[&list].songs, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+    h.get_by_label("Unselect all").click();
+    h.run_steps(2);
+    assert!(app(&mut h).view.selected.is_empty() && !app(&mut h).view.selecting);
+}
+
+#[test]
+fn playlists_and_their_songs_can_be_searched() {
+    let dir = library("filter", 12);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    let gym = app(&mut h).create_playlist("Gym", (1..=12).collect(), None);
+    let calm = app(&mut h).create_playlist("Calm evening", vec![], None);
+
+    // The page of all playlists.
+    app(&mut h).go(Page::Playlists);
+    h.run_steps(3);
+    h.get_by_role(Role::TextInput).click();
+    h.run_steps(2);
+    h.get_by_role(Role::TextInput).type_text("EVE calm");
+    h.run_steps(3);
+    assert!(h.query_by_label("Gym").is_none());
+    h.get_by_label("Calm evening").click();
+    h.run_steps(3);
+
+    // Inside a playlist; the last search is gone.
+    app(&mut h).go(Page::Playlist(gym));
+    h.run_steps(3);
+    assert!(app(&mut h).view.filter.is_empty());
+    h.get_by_role(Role::TextInput).click();
+    h.run_steps(2);
+    h.get_by_role(Role::TextInput).type_text("artist 7");
+    h.run_steps(3);
+    h.get_by_label("Song 00007 by Artist 7");
+    assert!(h.query_by_label("Song 00001 by Artist 1").is_none());
+
+    // The menu, opened from a song: clicking and typing in the box keeps it open.
+    h.get_by_label("Song 00007 by Artist 7").click_secondary();
+    h.run_steps(3);
+    h.get_by_label_contains("Add to playlist").click();
+    h.run_steps(3);
+    let menu_box = |h: &Harness<'static, Option<App>>| {
+        let all: Vec<_> = h.get_all_by_role(Role::TextInput).collect();
+        assert_eq!(all.len(), 2, "the page's box and the menu's");
+        all.iter().position(|n| n.is_focused()).expect("the menu's box has the keyboard")
+    };
+    let at = menu_box(&h);
+    h.get_all_by_role(Role::TextInput).nth(at).unwrap().click();
+    h.run_steps(3);
+    assert_eq!(menu_box(&h), at);
+    h.get_all_by_role(Role::TextInput).nth(at).unwrap().type_text("calm");
+    h.run_steps(3);
+    assert_eq!(app(&mut h).view.filter, "artist 7");
+    assert!(h.query_by_role_and_label(Role::Button, "Gym").is_none());
+    assert!(
+        h.get_by_label("Calm evening").rect().width() < 300.0,
+        "menus are as wide as their text"
+    );
+    h.get_by_label("Calm evening").click();
+    h.run_steps(3);
+    assert_eq!(app(&mut h).lib.playlists[&calm].songs, [7]);
+    assert_eq!(h.get_all_by_role(Role::TextInput).count(), 1, "the menu closed");
+}
+
+#[test]
+fn every_song_page_can_select() {
+    let dir = library("select_pages", 12);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    app(&mut h).create_playlist("Mix", vec![1, 2, 3], None);
+    app(&mut h).view.search = "song".into();
+    for (page, songs) in [
+        (Page::Songs, 12),
+        (Page::Search, 12),
+        (Page::Playlist(UNORGANIZED), 9),
+        (Page::Playlist(1), 3),
+        (Page::Artist("Artist 5".into()), 1),
+        (Page::Album("Album 5".into()), 1),
+        (Page::Folder("Z:\\nowhere".into()), 12),
+    ] {
+        if page == Page::Folder("Z:\\nowhere".into()) {
+            app(&mut h).settings.folders.push("Z:\\nowhere".into());
+        }
+        app(&mut h).go(page.clone());
+        h.run_steps(3);
+        h.get_by_label("Select").click();
+        h.run_steps(2);
+        assert!(app(&mut h).view.selecting && app(&mut h).view.selected.is_empty(), "{page:?}");
+        // The click also takes the keyboard away from the search box.
+        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        h.run_steps(2);
+        assert_eq!(app(&mut h).view.selected.len(), songs, "{page:?}");
+        h.get_by_label("Unselect all").click();
+        h.run_steps(2);
+        assert!(app(&mut h).view.selected.is_empty() && !app(&mut h).view.selecting, "{page:?}");
+        // Ctrl+A alone also shows the check boxes, and Escape leaves.
+        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        h.run_steps(2);
+        assert!(app(&mut h).view.selecting, "{page:?}");
+        h.key_press(Key::Escape);
+        h.run_steps(2);
+        assert!(app(&mut h).view.selected.is_empty() && !app(&mut h).view.selecting, "{page:?}");
+    }
+}
+
+#[test]
 fn every_page_draws_at_every_size() {
     let dir = library("pages", 30);
     let mut h = harness(&dir, vec2(1280.0, 760.0));

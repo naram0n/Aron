@@ -5,6 +5,7 @@ use eframe::egui::{
     TextureId, Ui, WidgetInfo, pos2, text::LayoutJob, vec2,
 };
 
+use super::icons;
 use super::theme::{Colors, colors, icon, medium, regular, semibold};
 
 pub fn c(ui: &Ui) -> &'static Colors {
@@ -153,12 +154,32 @@ fn pill(ui: &mut Ui, glyph: &str, label: &str, fill: Color32, color: Color32) ->
     r
 }
 
+/// A search box for what is on the page or in the menu.
+pub fn filter_box(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> Response {
+    ui.horizontal(|ui| {
+        let edit = egui::TextEdit::singleline(text)
+            .id_salt(hint)
+            .hint_text(hint)
+            .desired_width(width)
+            .margin(vec2(12.0, 7.0));
+        let r = ui.add(edit);
+        if !text.is_empty() && icon_button(ui, icons::CLOSE, "Clear search").clicked() {
+            text.clear();
+            r.request_focus();
+        }
+        r
+    })
+    .inner
+}
+
 /// A menu entry with an icon.
 pub fn item(ui: &mut Ui, glyph: &str, label: &str) -> bool {
     // Looked up first: inside `fonts_mut` egui is locked, and asking for the theme would hang.
     let color = c(ui).text;
     let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.into(), regular(13.5), color));
-    let width = (galley.size().x + 56.0).max(ui.available_width()).max(200.0);
+    // While the menu is measured, "available" is as wide as a menu may ever get.
+    let available = if ui.is_sizing_pass() { 0.0 } else { ui.available_width() };
+    let width = (galley.size().x + 56.0).max(available).max(200.0);
     let (rect, r) = ui.allocate_exact_size(vec2(width, 32.0), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
     let fade = if ui.is_enabled() { 1.0 } else { 0.45 };

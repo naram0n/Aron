@@ -10,6 +10,7 @@ use eframe::egui::{
 use super::{covers, icons, theme::*, widgets::*};
 use crate::{
     app::{Action, App, Dialog, Page},
+    library,
     model::*,
     system,
     tags::CoverEdit,
@@ -122,11 +123,13 @@ impl App {
         }
         if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::A)) {
             self.view.selected = ids.iter().copied().collect();
+            self.view.selecting = !ids.is_empty();
         }
-        if !self.view.selected.is_empty()
+        if (self.view.selecting || !self.view.selected.is_empty())
             && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {
             self.view.selected.clear();
+            self.view.selecting = false;
         }
     }
 
@@ -164,7 +167,20 @@ impl App {
         let soft = if bright { colors.on_bg3.gamma_multiply(0.75) } else { colors.dim }
             .gamma_multiply(fade);
 
+        let selecting = self.view.selecting;
         let mut inner = rect.shrink2(vec2(10.0, 6.0));
+        if selecting {
+            let center = pos2(inner.left() + 10.0, inner.center().y);
+            let mark = Rect::from_center_size(center, vec2(18.0, 18.0));
+            if selected {
+                ui.painter().rect_filled(mark, 4.0, main);
+                let (at, font) = (mark.center(), icon(16.0));
+                ui.painter().text(at, Align2::CENTER_CENTER, icons::CHECK, font, fill);
+            } else {
+                ui.painter().rect_stroke(mark, 4.0, (2.0, soft), egui::StrokeKind::Inside);
+            }
+            inner.min.x += 32.0;
+        }
         if kind == Kind::Queue {
             let handle = Rect::from_min_size(inner.min, vec2(18.0, inner.height()));
             ui.painter().text(
@@ -192,11 +208,15 @@ impl App {
         self.cover(ui, art, song.cover, 6.0, Color32::WHITE.gamma_multiply(fade));
         let play = ui.interact(art, row_id.with("play"), Sense::click());
         let playing = current && self.playing;
-        let name = if playing { "Pause" } else { "Play" };
+        let name = match (selecting, playing) {
+            (true, _) => "Select",
+            (_, true) => "Pause",
+            _ => "Play",
+        };
         play.widget_info(|| {
             WidgetInfo::labeled(Role::Button, true, format!("{name} {}", song.title))
         });
-        if r.hovered() || play.hovered() || play.has_focus() || current {
+        if !selecting && (r.hovered() || play.hovered() || play.has_focus() || current) {
             ui.painter().rect_filled(art, 6.0, Color32::from_black_alpha(130));
             let glyph = if playing { icons::PAUSE } else { icons::PLAY_ARROW };
             ui.painter().text(
@@ -208,18 +228,25 @@ impl App {
             );
         }
 
+        let mut toggle = false;
         text(ui, title_at, Align2::LEFT_CENTER, &song.title, medium(14.0), main);
         if song.artists.is_empty() {
             text(ui, artist_at, Align2::LEFT_CENTER, "Unknown Artist", regular(13.0), soft);
         } else if let Some(name) =
             names(ui, artist_at, row_id.with("artist"), &song.artists, &regular(13.0), soft)
         {
-            self.go(Page::Artist(name));
+            if selecting {
+                toggle = true;
+            } else {
+                self.go(Page::Artist(name));
+            }
         }
         if album < 0.0 && !song.album.is_empty() {
             let (clicked, _) =
                 link(ui, album_at, row_id.with("album"), &song.album, regular(13.0), soft);
-            if clicked {
+            if clicked && selecting {
+                toggle = true;
+            } else if clicked {
                 self.go(Page::Album(song.album.clone()));
             }
         }
@@ -234,7 +261,14 @@ impl App {
         }
 
         let enter = r.has_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-        if play.clicked() || r.double_clicked() || enter {
+        let shift = ui.input(|i| i.modifiers.shift);
+        toggle |= selecting && (play.clicked() || enter || (r.clicked() && !shift));
+        if toggle {
+            if !self.view.selected.remove(&id) {
+                self.view.selected.insert(id);
+            }
+            self.view.anchor = i;
+        } else if !selecting && (play.clicked() || r.double_clicked() || enter) {
             if current && play.clicked() {
                 self.toggle_play();
             } else if kind == Kind::Queue {
@@ -373,7 +407,13 @@ impl App {
     }
 
     pub fn playlist_submenu(&mut self, ui: &mut Ui, ids: &[SongId]) {
-        ui.menu_button(format!("{}   Add to playlist", icons::PLAYLIST_ADD), |ui| {
+        use egui::containers::menu::{MenuButton, MenuConfig, SubMenuButton, is_in_menu};
+        let label = format!("{}   Add to playlist", icons::PLAYLIST_ADD);
+        // A click in the search box mustn't close the menu; the entries close it themselves.
+        let config =
+            MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+        let content = |ui: &mut Ui| {
+            ui.set_min_width(250.0);
             if item(ui, icons::ADD, "New playlist") {
                 self.dialog = Some(Dialog::NewPlaylist {
                     name: String::new(),
@@ -381,13 +421,32 @@ impl App {
                     cover: None,
                 });
             }
+            let pass = ui.ctx().cumulative_pass_nr();
+            let (query, shown) = &mut self.view.menu_filter;
+            let opened = *shown + 1 < pass;
+            // A menu is first drawn unseen to measure it, where nothing can get the keyboard.
+            if !ui.is_sizing_pass() {
+                *shown = pass;
+            }
+            if opened {
+                query.clear();
+            }
+            let r = filter_box(ui, query, "Search playlists", 200.0);
+            // Hovering opens the menu; a click on its name then takes the keyboard away again.
+            if opened || ui.memory(|m| m.focused().is_none()) {
+                r.request_focus();
+            }
+            let query = query.clone();
             let lists: Vec<(u32, String)> = self
                 .lib
                 .playlists
                 .values()
-                .filter(|p| p.id != UNORGANIZED)
+                .filter(|p| p.id != UNORGANIZED && library::matches(&p.name, &query))
                 .map(|p| (p.id, p.name.clone()))
                 .collect();
+            if lists.is_empty() && !query.is_empty() {
+                dim(ui, "No playlists match");
+            }
             ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
                 for (id, name) in lists {
                     if item(ui, icons::QUEUE_MUSIC, &name) {
@@ -399,7 +458,12 @@ impl App {
                     }
                 }
             });
-        });
+        };
+        if is_in_menu(ui) {
+            SubMenuButton::new(label).config(config).ui(ui, content);
+        } else {
+            MenuButton::new(label).config(config).ui(ui, content);
+        }
     }
 
     /// "Play all", "Shuffle and play" and "Add to queue".
@@ -412,6 +476,33 @@ impl App {
                 self.play_list(ids, None, true);
             }
         });
+    }
+
+    /// "Select" puts a check box next to every song, to do something with several of them.
+    pub fn select_buttons(&mut self, ui: &mut Ui, ids: &[SongId]) {
+        if ids.is_empty() {
+            return;
+        }
+        let chosen: Vec<SongId> =
+            ids.iter().copied().filter(|id| self.view.selected.contains(id)).collect();
+        if !self.view.selecting && chosen.is_empty() {
+            if button(ui, icons::CHECK_CIRCLE, "Select").clicked() {
+                self.view.selecting = true;
+            }
+            return;
+        }
+        if button(ui, icons::CLOSE, "Unselect all").clicked() {
+            self.view.selected.clear();
+            self.view.selecting = false;
+        }
+        if chosen.len() < ids.len() && button(ui, icons::CHECK, "Select all").clicked() {
+            self.view.selected = ids.iter().copied().collect();
+            self.view.selecting = true;
+        }
+        if !chosen.is_empty() {
+            self.playlist_submenu(ui, &chosen);
+        }
+        dim(ui, format!("{} selected", count(chosen.len(), "song")));
     }
 
     /// Menu for a whole album, artist, playlist or folder.

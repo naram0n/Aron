@@ -209,6 +209,7 @@ impl App {
                 },
                 |app, ui| {
                     choice(ui, "Sort songs", &mut app.settings.artist_song_sort, &SONG_SORTS[..13]);
+                    app.select_buttons(ui, &ids);
                 },
             );
             app.same_artist_suggestion(ui, name, &ids);
@@ -301,6 +302,7 @@ impl App {
                 },
                 |app, ui| {
                     choice(ui, "Sort songs", &mut app.settings.album_song_sort, &SONG_SORTS[..15]);
+                    app.select_buttons(ui, &ids);
                 },
             );
             ui.horizontal_wrapped(|ui| {

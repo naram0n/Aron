@@ -251,6 +251,16 @@ impl Library {
         }
     }
 
+    /// Keeps the songs with every word of the search in their title or artists.
+    pub fn filter(&self, ids: &mut Vec<SongId>, query: &str) {
+        let query = fold(query);
+        ids.retain(|id| {
+            self.folded.get(id).is_some_and(|f| {
+                query.split_whitespace().all(|w| f.title.contains(w) || f.artists.contains(w))
+            })
+        });
+    }
+
     /// Finds songs, artists, albums and playlists. Separate keywords with ";" to search for each.
     pub fn search(&self, query: &str, fuzzy: bool) -> Found {
         let queries: Vec<Vec<String>> = query
@@ -341,6 +351,12 @@ pub fn title_order(a: &str, b: &str) -> Ordering {
             },
         }
     }
+}
+
+/// Whether a name has every word of the search in it.
+pub fn matches(name: &str, query: &str) -> bool {
+    let name = fold(name);
+    fold(query).split_whitespace().all(|w| name.contains(w))
 }
 
 /// How well all words match; None when one of them doesn't.

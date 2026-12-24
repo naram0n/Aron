@@ -250,18 +250,14 @@ impl App {
         let ids = self.song_ids(("songs", filter), sort, |app| {
             app.lib.songs.keys().copied().filter(|id| app.lib.is_shown(*id, filter)).collect()
         });
-        let about = if self.view.selected.is_empty() {
-            count(ids.len(), "song")
-        } else {
-            format!("{} of {} selected", self.view.selected.len(), count(ids.len(), "song"))
-        };
-        self.head(ui, "Songs", &about, |app, ui| {
+        self.head(ui, "Songs", &count(ids.len(), "song"), |app, ui| {
             app.play_buttons(ui, &ids);
             choice(ui, "Sort songs", &mut app.settings.song_sort, &SONG_SORTS[..13]);
             choice(ui, "Filter songs", &mut app.settings.song_filter, &FILTERS);
             if button(ui, icons::CREATE_NEW_FOLDER, "Add folder").clicked() {
                 app.pick_folders();
             }
+            app.select_buttons(ui, &ids);
         });
         if ids.is_empty() {
             return empty(ui, icons::FILTER_ALT, "No songs match this filter", "");
@@ -299,8 +295,11 @@ impl App {
     pub fn playlists_page(&mut self, ui: &mut Ui) {
         let mut memo = std::mem::take(&mut self.view.playlists);
         let sort = self.settings.playlist_sort;
-        let ids = memo.get((self.lib.version, sort), || {
-            let mut lists: Vec<&Playlist> = self.lib.playlists.values().collect();
+        let query = self.view.filter.trim();
+        let ids = memo.get((self.lib.version, sort, query), || {
+            let lists = self.lib.playlists.values();
+            let mut lists: Vec<&Playlist> =
+                lists.filter(|p| library::matches(&p.name, query)).collect();
             lists.sort_by(|a, b| {
                 library::title_order(&library::fold(&a.name), &library::fold(&b.name))
             });
@@ -322,7 +321,11 @@ impl App {
                 app.pick_playlist_file();
             }
             choice(ui, "Sort playlists", &mut app.settings.playlist_sort, &NAME_SORTS);
+            filter_box(ui, &mut app.view.filter, "Search playlists", 220.0);
         });
+        if ids.is_empty() {
+            return empty(ui, icons::SEARCH, "No playlists match", "");
+        }
         grid(ui, "playlists", ids.len(), |ui, i, rect| self.playlist_card(ui, rect, ids[i]));
     }
 
@@ -331,9 +334,18 @@ impl App {
             return empty(ui, icons::QUEUE_MUSIC, "This playlist no longer exists", "");
         };
         let sort = self.settings.playlist_song_sort;
-        let ids = self.song_ids(("playlist", id), sort, |_| playlist.songs.clone());
-        let blur =
-            playlist.cover.max(ids.first().and_then(|i| self.lib.song(*i)).map_or(0, |s| s.cover));
+        let query = self.view.filter.trim().to_owned();
+        let ids = self.song_ids(("playlist", id, &query), sort, |app| {
+            let mut ids = playlist.songs.clone();
+            if !query.is_empty() {
+                app.lib.filter(&mut ids, &query);
+            }
+            ids
+        });
+        // Not from the found songs, or it would change with every letter.
+        let blur = playlist
+            .cover
+            .max(playlist.songs.first().and_then(|i| self.lib.song(*i)).map_or(0, |s| s.cover));
         self.backdrop(ui, blur);
         let list = ids.clone();
         self.song_list(ui, &list, Kind::Playlist(id), |app, ui| {
@@ -356,9 +368,16 @@ impl App {
                     ui.menu_button(egui::RichText::new(icons::MORE_HORIZ).font(icon(20.0)), |ui| {
                         app.playlist_menu(ui, id);
                     });
+                    app.select_buttons(ui, &ids);
                 },
             );
-            if ids.is_empty() {
+            if !playlist.songs.is_empty() {
+                filter_box(ui, &mut app.view.filter, "Search this playlist", 320.0);
+                ui.add_space(8.0);
+                if ids.is_empty() {
+                    empty(ui, icons::SEARCH, "No songs match", "");
+                }
+            } else {
                 empty(
                     ui,
                     icons::PLAYLIST_ADD,
@@ -618,6 +637,7 @@ impl App {
             ui.menu_button(egui::RichText::new(icons::MORE_HORIZ).font(icon(20.0)), |ui| {
                 app.folder_menu(ui, folder);
             });
+            app.select_buttons(ui, &ids);
         });
         self.song_list(ui, &ids, Kind::Library, |_, _| {});
     }
@@ -717,6 +737,10 @@ impl App {
             return empty(ui, icons::SEARCH, &format!("Nothing found for “{query}”"), more);
         }
         let songs = Rc::new(found.songs.clone());
+        if self.view.search_filter < 2 && !songs.is_empty() {
+            ui.horizontal_wrapped(|ui| self.select_buttons(ui, &songs));
+            ui.add_space(6.0);
+        }
         match self.view.search_filter {
             1 => self.song_list(ui, &songs, Kind::Library, |_, _| {}),
             2 => grid(ui, "found albums", found.albums.len(), |ui, i, rect| {
