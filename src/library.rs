@@ -86,9 +86,23 @@ impl Library {
         ids.iter().filter_map(|id| self.song(*id)).map(|s| f64::from(s.duration)).sum()
     }
 
+    /// Puts the songs that aren't in any playlist into "Unorganized".
+    pub fn playlists_changed(&mut self) {
+        self.version += 1;
+        self.playlists.remove(&UNORGANIZED);
+        let used: HashSet<SongId> =
+            self.playlists.values().flat_map(|p| p.songs.iter().copied()).collect();
+        let mut songs: Vec<SongId> =
+            self.songs.keys().copied().filter(|id| !used.contains(id)).collect();
+        songs.sort_unstable();
+        let name = "Unorganized".into();
+        self.playlists
+            .insert(UNORGANIZED, Playlist { id: UNORGANIZED, name, songs, ..Default::default() });
+    }
+
     /// Recomputes everything derived from the songs.
     pub fn refresh(&mut self, settings: &Settings) {
-        self.version += 1;
+        self.playlists_changed();
         let mut order: Vec<&Song> = self.songs.values().collect();
         order.sort_by_key(|s| s.id);
 

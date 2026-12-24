@@ -220,6 +220,12 @@ impl App {
         let Some(playlist) = self.lib.playlists.get(&id).cloned() else { return };
         self.group_menu(ui, &playlist.songs);
         ui.separator();
+        if item(ui, icons::UPLOAD, "Export as .m3u8") {
+            self.export_playlist(id);
+        }
+        if id == UNORGANIZED {
+            return;
+        }
         if item(ui, icons::EDIT, "Rename") {
             self.dialog = Some(Dialog::Rename { id, name: playlist.name.clone() });
         }
@@ -228,9 +234,6 @@ impl App {
         }
         if playlist.cover != 0 && item(ui, icons::UNDO, "Remove the picture") {
             self.change_playlist(id, |p| p.cover = 0);
-        }
-        if item(ui, icons::UPLOAD, "Export as .m3u8") {
-            self.export_playlist(id);
         }
         if item(ui, icons::DELETE, "Delete playlist") {
             self.ask(Action::DeletePlaylists(vec![id]));
@@ -320,9 +323,6 @@ impl App {
             }
             choice(ui, "Sort playlists", &mut app.settings.playlist_sort, &NAME_SORTS);
         });
-        if ids.is_empty() {
-            return empty(ui, icons::QUEUE_MUSIC, "You don't have any playlists yet.", "");
-        }
         grid(ui, "playlists", ids.len(), |ui, i, rect| self.playlist_card(ui, rect, ids[i]));
     }
 
@@ -337,12 +337,11 @@ impl App {
         self.backdrop(ui, blur);
         let list = ids.clone();
         self.song_list(ui, &list, Kind::Playlist(id), |app, ui| {
-            let about = format!(
-                "{} · {} · created {}",
-                count(ids.len(), "song"),
-                format_long(app.lib.seconds(&ids)),
-                format_date(playlist.created)
-            );
+            let mut about =
+                format!("{} · {}", count(ids.len(), "song"), format_long(app.lib.seconds(&ids)));
+            if id != UNORGANIZED {
+                about += &format!(" · created {}", format_date(playlist.created));
+            }
             app.big_header(
                 ui,
                 "Playlist",
@@ -364,7 +363,11 @@ impl App {
                     ui,
                     icons::PLAYLIST_ADD,
                     "This playlist is empty",
-                    "Right-click a song to add it.",
+                    if id == UNORGANIZED {
+                        "Songs that aren't in any other playlist show up here."
+                    } else {
+                        "Right-click a song to add it."
+                    },
                 );
             }
         });

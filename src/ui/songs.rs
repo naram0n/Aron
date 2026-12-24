@@ -84,6 +84,7 @@ impl App {
         let area = ScrollArea::vertical()
             .id_salt(("songs", self.page().clone()))
             .auto_shrink(false)
+            .wheel_scroll_multiplier(vec2(1.0, 1.5))
             .scroll_source(egui::containers::scroll_area::ScrollSource {
                 drag: egui::containers::scroll_area::DragScroll::Never,
                 ..Default::default()
@@ -321,7 +322,7 @@ impl App {
         }
         self.playlist_submenu(ui, ids);
         match kind {
-            Kind::Playlist(playlist) => {
+            Kind::Playlist(playlist) if playlist != UNORGANIZED => {
                 if item(ui, icons::REMOVE, "Remove from this playlist") {
                     self.change_playlist(playlist, |p| p.songs.retain(|id| !ids.contains(id)));
                     self.view.selected.clear();
@@ -380,12 +381,21 @@ impl App {
                     cover: None,
                 });
             }
-            let lists: Vec<(u32, String)> =
-                self.lib.playlists.values().map(|p| (p.id, p.name.clone())).collect();
+            let lists: Vec<(u32, String)> = self
+                .lib
+                .playlists
+                .values()
+                .filter(|p| p.id != UNORGANIZED)
+                .map(|p| (p.id, p.name.clone()))
+                .collect();
             ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
                 for (id, name) in lists {
                     if item(ui, icons::QUEUE_MUSIC, &name) {
                         self.add_to_playlist(id, ids);
+                        // The songs just left this page, so they can't stay selected.
+                        if *self.page() == Page::Playlist(UNORGANIZED) {
+                            self.view.selected.clear();
+                        }
                     }
                 }
             });

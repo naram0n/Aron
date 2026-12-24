@@ -119,6 +119,44 @@ fn playlists_queue_and_search_work_together() {
 }
 
 #[test]
+fn unorganized_holds_the_songs_in_no_playlist() {
+    let dir = library("unorganized", 4);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    let left =
+        |h: &mut Harness<'static, Option<App>>| app(h).lib.playlists[&UNORGANIZED].songs.clone();
+    assert_eq!(left(&mut h), [1, 2, 3, 4]);
+    let a = app(&mut h).create_playlist("A", vec![1, 2], None);
+    let b = app(&mut h).create_playlist("B", vec![], None);
+    app(&mut h).add_to_playlist(b, &[2, 3]);
+    assert_eq!(left(&mut h), [4]);
+    // Song 2 is still in B.
+    app(&mut h).change_playlist(a, |p| p.songs.clear());
+    assert_eq!(left(&mut h), [1, 4]);
+    app(&mut h).run(crate::app::Action::DeletePlaylists(vec![b]));
+    assert_eq!(left(&mut h), [1, 2, 3, 4]);
+    app(&mut h).forget(&[4]);
+    assert_eq!(left(&mut h), [1, 2, 3]);
+
+    app(&mut h).go(Page::Playlist(UNORGANIZED));
+    h.run_steps(2);
+    h.get_by_label("Song 00001 by Artist 1").click_secondary();
+    h.run_steps(3);
+    h.get_by_label_contains("Song details");
+    assert!(h.query_by_label_contains("Remove from this playlist").is_none());
+    app(&mut h).view.selected.insert(1);
+    h.get_by_label_contains("Add to playlist").click();
+    h.run_steps(3);
+    h.get_by_label("A").click();
+    h.run_steps(3);
+    assert_eq!(left(&mut h), [2, 3]);
+    assert!(app(&mut h).view.selected.is_empty(), "a song that left can't stay selected");
+
+    // It is worked out, not saved.
+    let saved = app(&mut h).store.load::<Playlist>(crate::store::PLAYLISTS).unwrap();
+    assert_eq!(saved.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
+}
+
+#[test]
 fn every_page_draws_at_every_size() {
     let dir = library("pages", 30);
     let mut h = harness(&dir, vec2(1280.0, 760.0));
@@ -128,6 +166,7 @@ fn every_page_draws_at_every_size() {
         Page::Search,
         Page::Songs,
         Page::Playlists,
+        Page::Playlist(UNORGANIZED),
         Page::Playlist(1),
         Page::Playlist(2),
         Page::Playlist(99),
@@ -260,7 +299,7 @@ fn pictures() {
         app(&mut h).lib.sort(&mut ids, Sort::NewestAdded);
         ids
     };
-    if app(&mut h).lib.playlists.is_empty() {
+    if app(&mut h).lib.playlists.len() == 1 {
         app(&mut h).create_playlist("Newest", songs[..40].to_vec(), None);
         app(&mut h).create_playlist("Nothing yet", vec![], None);
     }

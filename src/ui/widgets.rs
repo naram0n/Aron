@@ -155,7 +155,9 @@ fn pill(ui: &mut Ui, glyph: &str, label: &str, fill: Color32, color: Color32) ->
 
 /// A menu entry with an icon.
 pub fn item(ui: &mut Ui, glyph: &str, label: &str) -> bool {
-    let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.into(), regular(13.5), c(ui).text));
+    // Looked up first: inside `fonts_mut` egui is locked, and asking for the theme would hang.
+    let color = c(ui).text;
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(label.into(), regular(13.5), color));
     let width = (galley.size().x + 56.0).max(ui.available_width()).max(200.0);
     let (rect, r) = ui.allocate_exact_size(vec2(width, 32.0), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
@@ -163,7 +165,7 @@ pub fn item(ui: &mut Ui, glyph: &str, label: &str) -> bool {
     if (r.hovered() || r.has_focus()) && ui.is_enabled() {
         ui.painter().rect_filled(rect, 6.0, c(ui).hover);
     }
-    let color = c(ui).text.gamma_multiply(fade);
+    let color = color.gamma_multiply(fade);
     ui.painter().text(
         rect.left_center() + vec2(18.0, 0.0),
         Align2::CENTER_CENTER,

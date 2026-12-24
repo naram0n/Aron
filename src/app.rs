@@ -1080,7 +1080,7 @@ impl App {
             self.store.delete(STATS, *id);
             self.settings.blocked_songs.remove(id);
         }
-        for playlist in self.lib.playlists.values_mut() {
+        for playlist in self.lib.playlists.values_mut().filter(|p| p.id != UNORGANIZED) {
             if playlist.songs.iter().any(|id| ids.contains(id)) {
                 playlist.songs.retain(|id| !ids.contains(id));
                 self.store.put(PLAYLISTS, playlist.id, playlist);
@@ -1172,7 +1172,7 @@ impl App {
                     self.lib.playlists.remove(&id);
                     self.store.delete(PLAYLISTS, id);
                 }
-                self.lib.version += 1;
+                self.lib.playlists_changed();
                 if matches!(self.page(), Page::Playlist(id) if !self.lib.playlists.contains_key(id))
                 {
                     self.go(Page::Playlists);
@@ -1285,7 +1285,7 @@ impl App {
         }
         self.store.put(PLAYLISTS, id, &playlist);
         self.lib.playlists.insert(id, playlist);
-        self.lib.version += 1;
+        self.lib.playlists_changed();
         id
     }
 
@@ -1293,7 +1293,7 @@ impl App {
         if let Some(playlist) = self.lib.playlists.get_mut(&id) {
             change(playlist);
             self.store.put(PLAYLISTS, id, playlist);
-            self.lib.version += 1;
+            self.lib.playlists_changed();
         }
     }
 
@@ -1418,7 +1418,13 @@ impl App {
             settings: self.settings.clone(),
             songs: self.lib.songs.values().cloned().collect(),
             stats: self.lib.stats.clone(),
-            playlists: self.lib.playlists.values().cloned().collect(),
+            playlists: self
+                .lib
+                .playlists
+                .values()
+                .filter(|p| p.id != UNORGANIZED)
+                .cloned()
+                .collect(),
             covers: self
                 .lib
                 .playlists

@@ -118,6 +118,9 @@ impl Stats {
     }
 }
 
+/// The playlist of all songs that aren't in another one. Worked out by the library, never saved.
+pub const UNORGANIZED: u32 = 0;
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Playlist {
