@@ -211,7 +211,7 @@ impl App {
             section(ui, icons::INFO, "About", |ui| {
                 ui.label(format!("Aron {}", env!("CARGO_PKG_VERSION")));
                 dim(ui, "Based on Nora by Sandakan Nipunajith, under the MIT licence.");
-                dim(ui, "Uses the Poppins font (OFL) and Google's Material Symbols (Apache 2.0).");
+                dim(ui, "Uses Futura if installed, the Poppins font (OFL) and Google's Material Symbols (Apache 2.0).");
                 if check(ui, &mut self.settings.verbose_logs, "Write detailed logs") {
                     crate::set_log_level(self.settings.verbose_logs);
                 }

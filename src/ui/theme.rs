@@ -1,10 +1,11 @@
 //! Colours, fonts and egui's general look.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke,
-    Theme,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Shadow,
+    Stroke, Theme,
 };
 
 pub const LOGO: &[u8] = include_bytes!("../../assets/logo.png");
@@ -92,6 +93,22 @@ pub fn install(ctx: &egui::Context) {
     add("medium", include_bytes!("../../assets/Poppins-Medium.ttf"));
     add("semibold", include_bytes!("../../assets/Poppins-SemiBold.ttf"));
     add("icons", include_bytes!("../../assets/icons.ttf"));
+    // Futura's licence doesn't allow shipping it, so it is read from the user's installed fonts.
+    // Poppins stays behind it, for letters Futura lacks and computers without it.
+    let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
+        .join("Microsoft/Windows/Fonts");
+    for (name, file) in [
+        ("futura regular", "FuturaStd-Book.otf"),
+        ("futura medium", "FuturaStd-Medium.otf"),
+        ("futura semibold", "FuturaStd-Heavy.otf"),
+    ] {
+        if let Ok(bytes) = std::fs::read(installed.join(file)) {
+            // Futura sits too high in its line without this.
+            let tweak = FontTweak { y_offset_factor: 0.1, ..Default::default() };
+            let font = FontData::from_owned(bytes).tweak(tweak);
+            fonts.font_data.insert(name.into(), Arc::new(font));
+        }
+    }
     let fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
     for (family, first) in [
         (FontFamily::Proportional, "regular"),
@@ -100,8 +117,12 @@ pub fn install(ctx: &egui::Context) {
         (FontFamily::Name("icons".into()), "icons"),
     ] {
         // Icons are also reachable from normal text, for menus.
-        let list = [first.to_owned(), "icons".into()].into_iter().chain(fallback.iter().cloned());
-        fonts.families.insert(family, list.collect());
+        let list = [format!("futura {first}"), first.to_owned(), "icons".into()]
+            .into_iter()
+            .chain(fallback.iter().cloned())
+            .filter(|name| fonts.font_data.contains_key(name))
+            .collect();
+        fonts.families.insert(family, list);
     }
     ctx.set_fonts(fonts);
 

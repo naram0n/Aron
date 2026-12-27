@@ -30,4 +30,5 @@ touching it.
 ## Licence
 
 MIT, see [LICENSE.txt](LICENSE.txt). The design, icon and default covers are from Nora. The fonts are
-Poppins (SIL Open Font License) and Material Symbols (Apache License 2.0).
+Poppins (SIL Open Font License) and Material Symbols (Apache License 2.0). Text is shown in Futura Std
+when it is installed for the current Windows user; it is not included.
