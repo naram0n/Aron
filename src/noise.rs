@@ -31,7 +31,7 @@ pub const SOUNDS: [(&str, &str, f32); COUNT] = [
     ("Waterfall", "", 0.6),
     ("Ocean waves", "", 0.88),
     ("Wind", "", 1.2),
-    ("Forest", "", 2.6),
+    ("Birds", "", 2.6),
     ("Fireplace", "", 2.0),
     ("Café", "", 4.5),
     ("Pencil", "", 1.7),
@@ -241,7 +241,7 @@ fn make(index: usize, r: f32) -> Box<dyn Sound> {
         5 => Box::new(waterfall(r)),
         6 => Box::new(ocean(r)),
         7 => Box::new(wind(r)),
-        8 => Box::new(forest(r)),
+        8 => Box::new(birds(r)),
         9 => Box::new(fireplace(r)),
         10 => Box::new(looped(r, &CAFE)),
         11 => Box::new(looped(r, &PENCIL)),
@@ -326,30 +326,20 @@ fn thunder(r: f32) -> impl Sound {
     }
 }
 
-/// Falling water is mostly bubbles: each rings for a moment, small ones high, large ones low.
+/// So many drops at once that only a smooth rush is left. Anything that rings, or moves in
+/// step, sounds electronic; the balance is that of a recorded stream, with a deeper fall.
 fn waterfall(r: f32) -> impl Sound {
-    let mut pink = [Pink::default(), Pink::default()];
-    let mut roar = [Filter::new(r, 260.0, 0.6), Filter::new(r, 240.0, 0.6)];
-    let mut churn = [Drift::new(0.55, 1.45, 0.16), Drift::new(0.55, 1.45, 0.19)];
-    let mut spray = [Filter::new(r, 3200.0, 0.5), Filter::new(r, 3600.0, 0.5)];
-    let mut splash = Grains::default();
-    let mut surge = Drift::new(0.8, 1.2, 1.4);
-    let mut bubbles = Pings(Vec::with_capacity(160));
+    let mut pink: [Pink; 4] = Default::default();
+    let mut rush = [Filter::new(r, 1400.0, 0.4), Filter::new(r, 1500.0, 0.4)];
+    let mut roar = [Filter::new(r, 240.0, 0.5), Filter::new(r, 220.0, 0.5)];
+    let mut floor = [Filter::new(r, 60.0, 0.6), Filter::new(r, 60.0, 0.6)];
+    let mut near = [Drift::new(0.88, 1.12, 0.7), Drift::new(0.88, 1.12, 0.9)];
+    let mut far = [Drift::new(0.8, 1.2, 1.3), Drift::new(0.8, 1.2, 1.6)];
     move |rng: &mut Rng| {
-        let surge = surge.next(rng, r);
-        if rng.unit() < 1800.0 * surge / r {
-            let hz = 280.0 * 16f32.powf(rng.unit().powf(1.2));
-            let level = 0.28 * rng.unit().powi(4) * (500.0 / hz).powf(0.35);
-            bubbles.add(r, hz, rng.range(0.0, 0.25), 14.0 / hz.sqrt() * 0.09, level, rng.unit());
-        }
-        let b = bubbles.next();
-        let grains = splash.next(rng, r, 900.0 * surge, 0.005);
         std::array::from_fn(|i| {
-            let p = pink[i].next(rng);
-            roar[i].low(p) * churn[i].next(rng, r) * 0.45
-                + spray[i].band(rng.white()) * (0.05 + grains[i] * 0.22) * surge
-                + p * 0.24
-                + b[i]
+            let rush = rush[i].band(pink[i].next(rng)) * near[i].next(rng, r);
+            let roar = floor[i].high(roar[i].low(pink[i + 2].next(rng))) * far[i].next(rng, r);
+            rush + roar * 0.45
         })
     }
 }
@@ -457,14 +447,13 @@ fn wind(r: f32) -> impl Sound {
     }
 }
 
-/// Birds calling to each other, over leaves that only rustle when the wind passes.
-fn forest(r: f32) -> impl Sound {
+/// Birds calling to each other, and nothing else.
+fn birds(r: f32) -> impl Sound {
     #[derive(Clone, Copy)]
     enum Song {
         Whistle,
         Trill,
         Warble,
-        Dove,
     }
     struct Bird {
         song: Song,
@@ -487,7 +476,6 @@ fn forest(r: f32) -> impl Sound {
         (Song::Trill, 4600.0, 0.85, 0.07, 4.5),
         (Song::Warble, 3000.0, 0.65, 0.10, 2.8),
         (Song::Warble, 4100.0, 0.1, 0.05, 8.0),
-        (Song::Dove, 470.0, 0.4, 0.07, 6.5),
     ]
     .map(|(song, base, pan, loud, wait)| Bird {
         song,
@@ -504,11 +492,6 @@ fn forest(r: f32) -> impl Sound {
         phase: 0.0,
     });
     let mut room = Room::new(r);
-    let mut pink = [Pink::default(), Pink::default()];
-    let mut thin = [Filter::new(r, 500.0, 0.6), Filter::new(r, 500.0, 0.6)];
-    let mut leaf = [Filter::new(r, 3600.0, 0.5), Filter::new(r, 4100.0, 0.5)];
-    let mut rustle = Grains::default();
-    let mut gust = Drift::new(0.0, 1.0, 3.0);
     move |rng: &mut Rng| {
         let mut calls = [0.0; 2];
         for b in &mut birds {
@@ -521,7 +504,6 @@ fn forest(r: f32) -> impl Sound {
                         Song::Whistle => 2,
                         Song::Trill => 9 + (rng.unit() * 9.0) as u32,
                         Song::Warble => 5 + (rng.unit() * 7.0) as u32,
-                        Song::Dove => 3 + (rng.unit() * 2.0) as u32,
                     };
                 }
                 let (from, to, long, gap) = match b.song {
@@ -535,12 +517,10 @@ fn forest(r: f32) -> impl Sound {
                         let to = from * rng.range(0.72, 1.35);
                         (from, to, rng.range(0.05, 0.15), rng.range(0.02, 0.08))
                     }
-                    Song::Dove if b.sung == 1 => (1.0, 1.12, 0.55, 0.16),
-                    Song::Dove => (0.98, 0.94, 0.32, 0.2),
                 };
                 (b.from, b.to, b.long, b.age) = (b.base * from, b.base * to, long, 0.0);
                 b.sung += 1;
-                b.wait = long + if b.sung == b.notes { rng.range(3.5, 13.0) } else { gap };
+                b.wait = long + if b.sung == b.notes { rng.range(2.5, 8.0) } else { gap };
             }
             if b.age < b.long {
                 let x = b.age / b.long;
@@ -554,13 +534,7 @@ fn forest(r: f32) -> impl Sound {
         }
         // Trees throw the sound back.
         let echo = room.next(calls);
-        let g = gust.next(rng, r);
-        let grains = rustle.next(rng, r, 25.0 + 700.0 * g * g, 0.004);
-        std::array::from_fn(|i| {
-            let air = thin[i].low(pink[i].next(rng)) * (0.03 + 0.1 * g);
-            let leaves = leaf[i].band(rng.white()) * (grains[i] * 0.12 + g * g * 0.012);
-            air + leaves + calls[i] + echo[i] * 0.45
-        })
+        std::array::from_fn(|i| calls[i] + echo[i] * 0.45)
     }
 }
 

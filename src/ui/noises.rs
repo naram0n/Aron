@@ -17,7 +17,7 @@ const GLYPHS: [&str; noise::COUNT] = [
     icons::WATER,
     icons::TSUNAMI,
     icons::AIR,
-    icons::ECO,
+    icons::RAVEN,
     icons::FIREPLACE,
     icons::COFFEE,
     icons::DRAW,
