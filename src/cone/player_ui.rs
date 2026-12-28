@@ -1,5 +1,5 @@
 //! The player: picture, bars, side panels.
-use super::{ASPECTS, Cone, Dialog, Panel, clock};
+use super::{ASPECTS, Cone, Dialog, Page, Panel, clock};
 use super::audio::{BANDS, PRESETS};
 use super::gfx::Adjust;
 use super::player::Source;
@@ -107,7 +107,7 @@ impl Cone {
                 self.pick(Pick::OpenFolder);
             }
             if row(ui, icons::CELL_TOWER, "Open Network Stream", "") {
-                self.dialog = Some(Dialog::Stream(String::new()));
+                self.go(Page::Network);
             }
             if row(ui, icons::REFRESH, "Look for new videos", "") {
                 self.rescan();

@@ -323,6 +323,7 @@ fn every_page_draws_at_every_size() {
         Page::Album("Album 5".into()),
         Page::Cone(crate::cone::Page::Home),
         Page::Cone(crate::cone::Page::Videos),
+        Page::Cone(crate::cone::Page::Network),
         Page::Cone(crate::cone::Page::Playlists),
         Page::MilkDrop,
         Page::Noises,
@@ -371,6 +372,44 @@ fn cone_uses_arons_history() {
     h.key_press(Key::Space);
     h.run_steps(3);
     assert!(app(&mut h).playing && !app(&mut h).shows_video());
+}
+
+/// Nothing answers at these addresses: only the way to the player counts.
+#[test]
+fn network_page_opens_addresses() {
+    let dir = library("network", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    // The other one belongs to the music.
+    let play = |h: &Harness<Option<App>>| {
+        h.get_all_by_role_and_label(Role::Button, "Play")
+            .min_by(|a, b| a.rect().top().total_cmp(&b.rect().top()))
+            .unwrap()
+            .click();
+    };
+    h.get_by_role_and_label(Role::Tab, "Network").click();
+    h.run_steps(3);
+    // The field has the keyboard already.
+    h.event(egui::Event::Paste("no address".into()));
+    h.run_steps(2);
+    play(&h);
+    h.run_steps(3);
+    assert!(!app(&mut h).shows_video() && app(&mut h).cone().address == "no address");
+    app(&mut h).cone().address.clear();
+    app(&mut h).cone().focus_address = true;
+    h.run_steps(2);
+    h.event(egui::Event::Paste("127.0.0.1:9/a.mp3".into()));
+    h.run_steps(2);
+    play(&h);
+    h.run_steps(3);
+    assert!(app(&mut h).shows_video());
+    assert_eq!(app(&mut h).cone().title(), "http://127.0.0.1:9/a.mp3");
+    // Back on the page it can be played again from the list.
+    h.get_by_role_and_label(Role::Tab, "Network").click();
+    h.run_steps(3);
+    assert!(!app(&mut h).shows_video());
+    h.get_by_role_and_label(Role::Button, "http://127.0.0.1:9/a.mp3").click();
+    h.run_steps(3);
+    assert!(app(&mut h).shows_video());
 }
 
 /// `CONE_MEDIA` is a folder with "Show 1.mp4", "Show 2 4K.mp4" and "tone.mp3", each over 10 seconds.

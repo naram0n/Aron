@@ -1,5 +1,5 @@
 //! Windows inside the window: settings, shortcuts, questions.
-use super::{Cone, Dialog, SHORTCUTS, parse_clock, stream_url};
+use super::{Cone, Dialog, SHORTCUTS, parse_clock};
 use super::Pick;
 use super::theme::{self, icon_button};
 use crate::ui::{icons, theme::{medium, regular}};
@@ -25,7 +25,6 @@ impl Cone {
             let (title, size) = match &dialog {
                 Dialog::Settings(_) => ("Settings", vec2(980.0, 760.0)),
                 Dialog::Shortcuts => ("Keyboard Shortcuts", vec2(560.0, 700.0)),
-                Dialog::Stream(_) => ("Open Network Stream", vec2(520.0, 200.0)),
                 Dialog::NewPlaylist(..) => ("New Playlist", vec2(440.0, 180.0)),
                 Dialog::GoTo(_) => ("Go to a Time", vec2(400.0, 180.0)),
                 Dialog::About => ("About Cone", vec2(480.0, 260.0)),
@@ -44,12 +43,6 @@ impl Cone {
                     Dialog::Settings(page) => self.settings(ui, body, page),
                     Dialog::Shortcuts => self.shortcuts(ui),
                     Dialog::About => self.about(ui),
-                    Dialog::Stream(text) => {
-                        if let Some(url) = self.question(ui, "Web address of a video or radio stream", "https://", text, "Play", |t| stream_url(t)) {
-                            open = false;
-                            self.open_stream(url);
-                        }
-                    }
                     Dialog::NewPlaylist(text, items) => {
                         let name = |t: &str| (!t.trim().is_empty()).then(|| t.trim().to_owned());
                         if let Some(name) = self.question(ui, "Name", "Movies to watch", text, "Create", name) {

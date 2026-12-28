@@ -295,11 +295,12 @@ impl App {
             Page::Folder(_) => Page::Folders,
             Page::Artist(_) => Page::Artists,
             Page::Album(_) => Page::Albums,
-            Page::Cone(_) => Page::Cone(cone::Page::Home),
+            Page::Cone(page) if *page != cone::Page::Network => Page::Cone(cone::Page::Home),
             other => other.clone(),
         };
         let entries = [
             (Page::Cone(cone::Page::Home), icons::SMART_DISPLAY, "Cone"),
+            (Page::Cone(cone::Page::Network), icons::CELL_TOWER, "Network"),
             (Page::Search, icons::SEARCH, "Search"),
             (Page::Songs, icons::MUSIC_NOTE, "Songs"),
             (Page::Playlists, icons::QUEUE_MUSIC, "Playlists"),

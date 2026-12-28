@@ -227,6 +227,10 @@ impl Player {
                     self.buffering = false;
                     out.push(Event::Failed(
                         match MF_MEDIA_ENGINE_ERR(param as i32) {
+                            // Windows gives the same number for a wrong address, no connection and a web page
+                            MF_MEDIA_ENGINE_ERR_SRC_NOT_SUPPORTED if matches!(self.source, Some(Source::Url(_))) => {
+                                "There is no stream at this address that Windows can play. It has to lead straight to a video or radio stream, not to a web page."
+                            }
                             MF_MEDIA_ENGINE_ERR_NETWORK => "The network stream can't be reached.",
                             MF_MEDIA_ENGINE_ERR_DECODE => "The file is damaged, or Windows can't decode it.",
                             MF_MEDIA_ENGINE_ERR_ENCRYPTED => "The file is copy-protected.",
@@ -443,5 +447,33 @@ mod tests {
             }
             assert!(bad.is_empty(), "wrong: {bad:?}");
         }
+    }
+
+    /// Plays web addresses for a moment: CONE_STREAMS holds them, with spaces between.
+    #[test]
+    #[ignore = "needs the internet"]
+    fn streams() {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        let mut gfx = Gfx::new().unwrap();
+        let mut bad = Vec::new();
+        let streams = std::env::var("CONE_STREAMS").unwrap();
+        for url in streams.split_whitespace() {
+            let mut player = Player::new(&gfx.device, Arc::new(|| {})).unwrap();
+            player.set_sound(0.0, true, None, 0.0);
+            player.open(Source::Url(url.into()), 0.0).unwrap();
+            let (start, mut failed, mut frames) = (Instant::now(), None, 0);
+            while failed.is_none() && player.position() < 1.0 && start.elapsed() < Duration::from_secs(12) {
+                failed = player.poll().into_iter().find_map(|e| if let Event::Failed(why) = e { Some(why) } else { None });
+                frames += player.update(&mut gfx).unwrap() as u32;
+                std::thread::sleep(Duration::from_millis(4));
+            }
+            println!("{url}: {:.1} s after {} ms, length {:.1}, {frames} pictures, {failed:?}", player.position(), start.elapsed().as_millis(), player.duration());
+            if player.position() < 1.0 {
+                bad.push(url);
+            }
+        }
+        assert!(bad.is_empty(), "don't play: {bad:?}");
     }
 }

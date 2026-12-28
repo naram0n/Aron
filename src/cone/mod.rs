@@ -83,7 +83,6 @@ pub enum Panel {
 pub enum Dialog {
     Settings(usize),
     Shortcuts,
-    Stream(String),
     NewPlaylist(String, Vec<PathBuf>),
     GoTo(String),
     About,
@@ -186,6 +185,9 @@ pub struct Cone {
 
     pub page: Page,
     pub search: String,
+    /// What is typed on the network page, and whether its field takes the keyboard next.
+    pub address: String,
+    pub focus_address: bool,
     pub in_player: bool,
     pub panel: Option<Panel>,
     pub dialog: Option<Dialog>,
@@ -228,9 +230,17 @@ pub fn parse_clock(text: &str) -> Option<f64> {
 /// A web address Cone can play, or none.
 pub fn stream_url(text: &str) -> Option<String> {
     let text = text.trim();
-    let (kind, rest) = text.split_once("://")?;
+    if text.contains(|c: char| c.is_whitespace() || c == '\\') {
+        return None;
+    }
+    let Some((kind, rest)) = text.split_once("://") else {
+        let host = text.split('/').next()?;
+        // servers with a port of their own are mostly radio stations without https
+        let kind = if host.contains(':') { "http" } else { "https" };
+        return (host.contains('.') && !host.starts_with('.')).then(|| format!("{kind}://{text}"));
+    };
     let known = ["http", "https", "rtsp", "rtsps", "mms"].contains(&kind.to_lowercase().as_str());
-    (known && !rest.is_empty() && !text.contains(char::is_whitespace)).then(|| text.to_owned())
+    (known && !rest.is_empty()).then(|| text.to_owned())
 }
 
 impl Cone {
@@ -266,6 +276,8 @@ impl Cone {
             wake,
             page: Page::Home,
             search: String::new(),
+            address: String::new(),
+            focus_address: false,
             in_player: false,
             panel: None,
             dialog: None,
@@ -800,6 +812,7 @@ impl Cone {
         self.in_player = false;
         self.panel = None;
         self.search.clear();
+        self.focus_address = page == Some(Page::Network);
         self.thumbs.forget_waiting();
         match page {
             Some(page) => self.page = page,
@@ -1023,7 +1036,7 @@ impl Cone {
         if self.controls_hidden {
             return false;
         }
-        !self.playing() || self.panel.is_some() || self.seeking.is_some() || self.last_move.elapsed().as_secs_f32() < self.store.data.settings.hide_after
+        !self.playing() || !self.has_video() || self.panel.is_some() || self.seeking.is_some() || self.last_move.elapsed().as_secs_f32() < self.store.data.settings.hide_after
     }
 
     pub fn video_rect(&self, area: Rect) -> Rect {
@@ -1054,7 +1067,9 @@ mod tests {
     #[test]
     fn only_real_streams() {
         assert!(stream_url(" https://example.com/a.m3u8 ").is_some());
-        for bad in ["", "example.com", "file:///C:/x", "http://", "https://a b", r"\\server\x"] {
+        assert_eq!(stream_url("example.com/live").unwrap(), "https://example.com/live");
+        assert_eq!(stream_url("1.2.3.4:8000/radio").unwrap(), "http://1.2.3.4:8000/radio");
+        for bad in ["", "example", "C:/x.mp4", r"C:\x.mp4", "file:///C:/x", "http://", "https://a b", r"\\server\x"] {
             assert!(stream_url(bad).is_none(), "{bad}");
         }
     }

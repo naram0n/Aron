@@ -1,5 +1,5 @@
 //! The library: pages on the left, videos on the right, a small picture of what plays.
-use super::{Cone, Dialog, Page, clock};
+use super::{Cone, Dialog, Page, clock, stream_url};
 use super::library::{self, Item, stem};
 use super::store::Sort;
 use super::Pick;
@@ -93,8 +93,11 @@ impl Cone {
         self.thumbs.collect(ui.ctx());
         ui.painter().rect_filled(full, 0.0, c.page);
         let body = full.shrink2(vec2(24.0, 0.0));
-        self.tabs(ui, Rect::from_min_size(body.min + vec2(0.0, 6.0), vec2(body.width(), 44.0)));
-        let body = body.with_min_y(full.top() + 50.0);
+        let network = self.page == Page::Network;
+        if !network {
+            self.tabs(ui, Rect::from_min_size(body.min + vec2(0.0, 6.0), vec2(body.width(), 44.0)));
+        }
+        let body = body.with_min_y(full.top() + if network { 0.0 } else { 50.0 });
         let home = self.page == Page::Home && self.search.is_empty();
         let entries = if home { Vec::new() } else { self.entries() };
         self.header(ui, Rect::from_min_size(body.min, vec2(body.width(), 64.0)), if home { self.library.len() } else { entries.len() });
@@ -114,7 +117,7 @@ impl Cone {
 
     fn tabs(&mut self, ui: &mut Ui, bar: Rect) {
         let c = self.c;
-        let pages = [(icons::HOME, "Home", Page::Home), (icons::VIDEO_LIBRARY, "Videos", Page::Videos), (icons::CELL_TOWER, "Network", Page::Network), (icons::QUEUE_MUSIC, "Playlists", Page::Playlists), (icons::HISTORY, "Recent", Page::Recent)];
+        let pages = [(icons::HOME, "Home", Page::Home), (icons::VIDEO_LIBRARY, "Videos", Page::Videos), (icons::QUEUE_MUSIC, "Playlists", Page::Playlists), (icons::HISTORY, "Recent", Page::Recent)];
         let wide = bar.width() >= 700.0;
         let mut x = bar.left();
         let mut tab = |ui: &mut Ui, picture: &str, name: &str, on: bool| {
@@ -156,7 +159,7 @@ impl Cone {
                 self.pick(Pick::AddFolder);
             }
             if theme::menu_row(ui, &c, icons::CELL_TOWER, "Add a network stream", "", false).clicked() {
-                self.dialog = Some(Dialog::Stream(String::new()));
+                self.go(Page::Network);
             }
             if theme::menu_row(ui, &c, icons::QUEUE_MUSIC, "New playlist", "", false).clicked() {
                 self.dialog = Some(Dialog::NewPlaylist(String::new(), Vec::new()));
@@ -179,23 +182,26 @@ impl Cone {
         let text = Rect::from_min_max(pos2(field.left() + 36.0, y - 9.0), pos2(field.right() - 8.0, y + 11.0));
         ui.put(text, egui::TextEdit::singleline(&mut self.search).frame(egui::Frame::NONE).font(regular(14.0)).hint_text("Search").desired_width(text.width()));
         right = field.left() - 28.0;
-        let grid = self.store.data.settings.grid;
-        if icon_button(ui, &c, at(right), if grid { icons::LIST } else { icons::GRID_VIEW }, if grid { "Show as list" } else { "Show as grid" }, false).clicked() {
-            self.set().grid = !grid;
-        }
-        right -= 38.0;
-        let sort = icon_button(ui, &c, at(right), icons::SORT, "Sort", false);
-        egui::Popup::menu(&sort).show(|ui| {
-            ui.set_width(180.0);
-            for (by, name) in [(Sort::Name, "Name"), (Sort::Newest, "Newest first"), (Sort::Largest, "Largest first")] {
-                if theme::menu_row(ui, &c, "", name, "", self.store.data.settings.sort == by).clicked() {
-                    self.set().sort = by;
-                    self.sort_library();
-                }
+        // streams are always a list, the newest first
+        if self.page != Page::Network {
+            let grid = self.store.data.settings.grid;
+            if icon_button(ui, &c, at(right), if grid { icons::LIST } else { icons::GRID_VIEW }, if grid { "Show as list" } else { "Show as grid" }, false).clicked() {
+                self.set().grid = !grid;
             }
-        });
-        right -= 26.0;
-        let text = if self.scanning { "Looking…".into() } else { format!("{count} item{}", if count == 1 { "" } else { "s" }) };
+            right -= 38.0;
+            let sort = icon_button(ui, &c, at(right), icons::SORT, "Sort", false);
+            egui::Popup::menu(&sort).show(|ui| {
+                ui.set_width(180.0);
+                for (by, name) in [(Sort::Name, "Name"), (Sort::Newest, "Newest first"), (Sort::Largest, "Largest first")] {
+                    if theme::menu_row(ui, &c, "", name, "", self.store.data.settings.sort == by).clicked() {
+                        self.set().sort = by;
+                        self.sort_library();
+                    }
+                }
+            });
+            right -= 26.0;
+        }
+        let text = if self.scanning && self.page != Page::Network { "Looking…".into() } else { format!("{count} item{}", if count == 1 { "" } else { "s" }) };
         let counter = label(ui, pos2(right, y), Align2::RIGHT_CENTER, &text, regular(14.0), c.dim, 120.0);
         label(ui, pos2(bar.left(), y), Align2::LEFT_CENTER, &self.page_title(), medium(16.0), c.fg1, counter.left() - bar.left() - 18.0);
     }
@@ -237,8 +243,10 @@ impl Cone {
 
     fn list(&mut self, ui: &mut Ui, entries: &[Entry]) {
         let c = self.c;
+        if self.page == Page::Network {
+            self.address_bar(ui);
+        }
         let add = match self.page {
-            Page::Network => Some(("Add network stream", Dialog::Stream(String::new()))),
             Page::Playlists => Some(("Create playlist", Dialog::NewPlaylist(String::new(), Vec::new()))),
             _ => None,
         };
@@ -257,7 +265,7 @@ impl Cone {
                 _ if !self.search.is_empty() => "Nothing found.",
                 Page::Playlists => "Create a playlist and it shows up here.",
                 Page::Playlist(_) => "Right-click a video to add it to this playlist.",
-                Page::Network => "Streams you open show up here.",
+                Page::Network => "Streams you play are kept here.",
                 Page::Recent => "What you play shows up here.",
                 _ if self.scanning => "Looking for videos…",
                 _ => "No videos here. Add a folder with \"Add\".",
@@ -280,6 +288,38 @@ impl Cone {
                 if as_grid { self.card(ui, rect, &entries[i], "") } else { self.line(ui, rect, &entries[i]) }
             }
         });
+    }
+
+    fn address_bar(&mut self, ui: &mut Ui) {
+        let c = self.c;
+        let mut play = false;
+        ui.label("Web address of a video or radio stream");
+        ui.horizontal(|ui| {
+            let field = egui::Frame::new().fill(c.field).corner_radius(6).inner_margin(egui::Margin::symmetric(10, 0));
+            let width = (ui.available_width() - 180.0).max(80.0);
+            let edit = egui::TextEdit::singleline(&mut self.address).frame(egui::Frame::NONE).font(regular(14.0)).hint_text("https://").align(Align2::LEFT_CENTER).desired_width(width);
+            let edit = field.show(ui, |ui| ui.add(edit)).inner;
+            if std::mem::take(&mut self.focus_address) {
+                edit.request_focus();
+            }
+            play = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            play |= theme::button(ui, &c, "Play", true).clicked();
+            if theme::button(ui, &c, "Paste", false).clicked() {
+                self.address.clear();
+                edit.request_focus();
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::RequestPaste);
+            }
+        });
+        ui.add_space(10.0);
+        if play {
+            match stream_url(&self.address) {
+                Some(url) => {
+                    self.address.clear();
+                    self.open_stream(url);
+                }
+                None => self.say("That isn't a web address"),
+            }
+        }
     }
 
     fn thumb(&mut self, ui: &Ui, rect: Rect, corner: u8, path: &Path) {
