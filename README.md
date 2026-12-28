@@ -10,6 +10,7 @@ parts I don't use.
 - Plays mp3, flac, opus, ogg, wav, aac and m4a, at 0.25 to 4 times the speed
 - Edits tags and covers, and looks them up on iTunes and Deezer when asked
 - Mini player, full screen, media keys, taskbar buttons and tray icon
+- 16 background noises to mix, from rain to a café, made up on the spot instead of recorded
 - MilkDrop 3 visuals on their own page, behind the full-screen player or in a separate window
 - Imports a Nora library, including playlists and listening counts, in Settings
 

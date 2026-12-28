@@ -223,6 +223,8 @@ pub struct Settings {
 
     pub volume: f32,
     pub muted: bool,
+    /// By name; the ones left alone are not in here.
+    pub noise_volumes: BTreeMap<String, f32>,
     pub speed: f64,
     pub shuffle: bool,
     pub repeat: Repeat,
@@ -273,6 +275,7 @@ impl Default for Settings {
             queue_follows: true,
             volume: 0.5,
             muted: false,
+            noise_volumes: BTreeMap::new(),
             speed: 1.0,
             shuffle: false,
             repeat: Repeat::Off,

@@ -59,7 +59,7 @@ fn grid(
 
 impl App {
     /// Title on the left, controls on the right.
-    fn head(
+    pub fn head(
         &mut self,
         ui: &mut Ui,
         name: &str,

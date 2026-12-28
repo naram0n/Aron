@@ -22,6 +22,7 @@ use crate::{
     library::{Library, fold},
     milkdrop,
     model::*,
+    noise::{self, Noise},
     online,
     queue::Queue,
     scan,
@@ -75,6 +76,7 @@ pub enum Page {
     Albums,
     Album(String),
     MilkDrop,
+    Noises,
     Queue,
     SongInfo(SongId),
     Editor(SongId),
@@ -227,6 +229,10 @@ pub struct App {
     pub textures: Textures,
     /// Started when first shown.
     pub visuals: Option<milkdrop::Visuals>,
+    /// Started with the first noise.
+    noise: Option<Noise>,
+    /// Not remembered: nobody wants a surprise at the next start.
+    pub noises_on: [bool; noise::COUNT],
     /// Pictures from Deezer by artist; 0 when there is none.
     pub artist_art: HashMap<String, u64>,
     asking: HashSet<String>,
@@ -295,6 +301,8 @@ impl App {
         let mut app = Self {
             textures: Textures::new(ctx.clone(), store.covers()),
             visuals: None,
+            noise: None,
+            noises_on: Default::default(),
             artist_art: store.meta("artist_art").unwrap_or_default(),
             now: queue.current(),
             start_at: store.meta("position").unwrap_or(session.position),
@@ -697,6 +705,22 @@ impl App {
     }
     fn apply_volume(&self) {
         self.engine.set_volume(if self.settings.muted { 0.0 } else { self.settings.volume });
+    }
+    pub fn noise_volume(&self, index: usize) -> f32 {
+        self.settings.noise_volumes.get(noise::SOUNDS[index].0).copied().unwrap_or(0.5)
+    }
+    /// Switches a noise, or passes on its new volume.
+    pub fn set_noise(&mut self, index: usize, on: bool) {
+        self.noises_on[index] = on;
+        // Tests have no window, and should stay quiet.
+        if self.window == 0 {
+            return;
+        }
+        let post = self.post();
+        let volume = if on { self.noise_volume(index) } else { 0.0 };
+        self.noise
+            .get_or_insert_with(|| Noise::start(move |text| post.send(Msg::Problem(text))))
+            .set(index, volume);
     }
     pub fn toggle_shuffle(&mut self) {
         self.settings.shuffle = !self.settings.shuffle;

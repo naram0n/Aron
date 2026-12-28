@@ -93,7 +93,7 @@ pub fn install(ctx: &egui::Context) {
     add("medium", include_bytes!("../../assets/Poppins-Medium.ttf"));
     add("semibold", include_bytes!("../../assets/Poppins-SemiBold.ttf"));
     add("icons", include_bytes!("../../assets/icons.ttf"));
-    add("milkdrop icon", include_bytes!("../../assets/icon-milkdrop.ttf"));
+    add("more icons", include_bytes!("../../assets/icons-extra.ttf"));
     // Futura's licence doesn't allow shipping it, so it is read from the user's installed fonts.
     // Poppins stays behind it, for letters Futura lacks and computers without it.
     let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
@@ -118,12 +118,11 @@ pub fn install(ctx: &egui::Context) {
         (FontFamily::Name("icons".into()), "icons"),
     ] {
         // Icons are also reachable from normal text, for menus.
-        let list =
-            [format!("futura {first}"), first.into(), "icons".into(), "milkdrop icon".into()]
-                .into_iter()
-                .chain(fallback.iter().cloned())
-                .filter(|name| fonts.font_data.contains_key(name))
-                .collect();
+        let list = [format!("futura {first}"), first.into(), "icons".into(), "more icons".into()]
+            .into_iter()
+            .chain(fallback.iter().cloned())
+            .filter(|name| fonts.font_data.contains_key(name))
+            .collect();
         fonts.families.insert(family, list);
     }
     ctx.set_fonts(fonts);

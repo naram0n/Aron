@@ -23,7 +23,13 @@ fn harness(dir: &Path, size: egui::Vec2) -> Harness<'static, Option<App>> {
                     super::theme::install(ui.ctx());
                     let system = egui_system_font_provider::SystemFontProvider::new();
                     ui.ctx().add_font_provider(std::sync::Arc::new(system));
-                    let store = Store::open(&dir).unwrap();
+                    // The one that filled it may take a moment to let go.
+                    let store = (0..100)
+                        .find_map(|_| {
+                            let wait = std::time::Duration::from_millis(20);
+                            Store::open(&dir).inspect_err(|_| std::thread::sleep(wait)).ok()
+                        })
+                        .unwrap();
                     App::new(ui.ctx().clone(), dir.clone(), store, 0).unwrap()
                 });
                 app.tick();
@@ -152,6 +158,7 @@ fn unorganized_holds_the_songs_in_no_playlist() {
     assert!(app(&mut h).view.selected.is_empty(), "a song that left can't stay selected");
 
     // It is worked out, not saved.
+    app(&mut h).store.flush();
     let saved = app(&mut h).store.load::<Playlist>(crate::store::PLAYLISTS).unwrap();
     assert_eq!(saved.iter().map(|p| p.0).collect::<Vec<_>>(), [a]);
 }
@@ -315,6 +322,7 @@ fn every_page_draws_at_every_size() {
         Page::Albums,
         Page::Album("Album 5".into()),
         Page::MilkDrop,
+        Page::Noises,
         Page::Queue,
         Page::SongInfo(1),
         Page::SongInfo(999),
@@ -336,6 +344,29 @@ fn every_page_draws_at_every_size() {
         h.set_size(vec2(300.0, 220.0));
         h.run_steps(3);
     }
+}
+
+#[test]
+fn noises_switch_and_remember_their_volume() {
+    let dir = library("noises", 1);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    h.get_by_role_and_label(Role::Tab, "Noises").click();
+    h.run_steps(2);
+    h.get_by_label("Rain").click();
+    h.run_steps(2);
+    // A click on another one's bar turns that on too.
+    h.get_by_label("Wind volume").click();
+    h.run_steps(2);
+    let on = |h: &mut Harness<'static, Option<App>>| {
+        let on = app(h).noises_on;
+        (0..on.len()).filter(|i| on[*i]).collect::<Vec<_>>()
+    };
+    assert_eq!(on(&mut h), [3, 7]);
+    let volumes = &app(&mut h).settings.noise_volumes;
+    assert!(volumes.len() == 1 && (volumes["Wind"] - 0.5).abs() < 0.02, "{volumes:?}");
+    h.get_by_label("Turn all off").click();
+    h.run_steps(2);
+    assert!(on(&mut h).is_empty());
 }
 
 #[test]

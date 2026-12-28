@@ -6,6 +6,7 @@ mod editor;
 mod icons;
 mod info;
 mod milkdrop;
+mod noises;
 mod pages;
 mod player;
 mod settings;
@@ -170,6 +171,7 @@ impl App {
                 Page::Albums => self.albums_page(ui),
                 Page::Album(name) => self.album_page(ui, name),
                 Page::MilkDrop => self.milkdrop_page(ui),
+                Page::Noises => self.noises_page(ui),
                 Page::Queue => self.queue_page(ui),
                 Page::SongInfo(id) => self.song_page(ui, *id),
                 Page::Editor(id) => self.editor_page(ui, *id),
@@ -279,6 +281,7 @@ impl App {
             (Page::Artists, icons::ARTIST, "Artists"),
             (Page::Albums, icons::ALBUM, "Albums"),
             (Page::MilkDrop, icons::GRAPHIC_EQ, "MilkDrop"),
+            (Page::Noises, icons::NOISE_AWARE, "Noises"),
             (Page::Settings, icons::SETTINGS, "Settings"),
         ];
         // Closer together in a low window, so that they stay clear of Settings.

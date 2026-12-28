@@ -8,6 +8,7 @@ mod library;
 #[allow(clippy::all)] // Kept as it is in its own repository.
 mod milkdrop;
 mod model;
+mod noise;
 mod online;
 mod queue;
 mod scan;
