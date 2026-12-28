@@ -5,6 +5,7 @@ mod editor;
 #[rustfmt::skip]
 mod icons;
 mod info;
+mod milkdrop;
 mod pages;
 mod player;
 mod settings;
@@ -58,7 +59,7 @@ pub fn defaults(ctx: &egui::Context) -> Arc<Defaults> {
     made
 }
 
-const SHORTCUTS: [(&str, &str); 20] = [
+const SHORTCUTS: [(&str, &str); 21] = [
     ("Space", "Play or pause"),
     ("Ctrl + →  /  ←", "Next or previous song"),
     ("Shift + →  /  ←", "10 seconds forward or back"),
@@ -78,6 +79,7 @@ const SHORTCUTS: [(&str, &str); 20] = [
     ("Ctrl + A", "Select every song in the list"),
     ("Ctrl or Shift + click", "Select several songs"),
     ("Esc", "Clear the selection"),
+    ("C", "MilkDrop's controls and their keys, while it is shown"),
     ("Ctrl + /", "This list"),
 ];
 
@@ -128,6 +130,9 @@ impl App {
             Mode::Full => self.full_player(ui),
             Mode::Normal => self.normal(ui, full),
         }
+        if let Some(visuals) = &mut self.visuals {
+            visuals.end_frame();
+        }
         self.dialogs(&ctx);
         self.messages(&ctx);
         self.dropped_files(ui, full);
@@ -164,6 +169,7 @@ impl App {
                 Page::Artist(name) => self.artist_page(ui, name),
                 Page::Albums => self.albums_page(ui),
                 Page::Album(name) => self.album_page(ui, name),
+                Page::MilkDrop => self.milkdrop_page(ui),
                 Page::Queue => self.queue_page(ui),
                 Page::SongInfo(id) => self.song_page(ui, *id),
                 Page::Editor(id) => self.editor_page(ui, *id),
@@ -272,16 +278,19 @@ impl App {
             (Page::Folders, icons::FOLDER, "Folders"),
             (Page::Artists, icons::ARTIST, "Artists"),
             (Page::Albums, icons::ALBUM, "Albums"),
+            (Page::MilkDrop, icons::GRAPHIC_EQ, "MilkDrop"),
             (Page::Settings, icons::SETTINGS, "Settings"),
         ];
+        // Closer together in a low window, so that they stay clear of Settings.
+        let step = ((rect.height() - 70.0) / (entries.len() - 1) as f32).min(48.0);
         for (i, (page, glyph, name)) in entries.into_iter().enumerate() {
             let y = if page == Page::Settings {
                 rect.bottom() - 54.0
             } else {
-                rect.top() + 12.0 + i as f32 * 48.0
+                rect.top() + 12.0 + i as f32 * step
             };
-            let at =
-                Rect::from_min_size(pos2(rect.left() + 8.0, y), vec2(rect.width() - 16.0, 44.0));
+            let size = vec2(rect.width() - 16.0, step.min(44.0));
+            let at = Rect::from_min_size(pos2(rect.left() + 8.0, y), size);
             let r = ui.interact(at, Id::unique(("side", i)), Sense::click());
             let on = page == top_page;
             r.widget_info(|| WidgetInfo::selected(Role::Tab, true, on, name));
@@ -387,6 +396,16 @@ impl App {
         }
         if hit(Modifiers::ALT, Key::Home) {
             self.go(Page::Songs);
+        }
+        if !focused
+            && self.shows_visuals()
+            && let Some(visuals) = &self.visuals
+        {
+            for (key, theirs) in milkdrop::KEYS {
+                if hit(Modifiers::NONE, key) {
+                    visuals.press(theirs);
+                }
+            }
         }
         let (back, forward) = ctx.input(|i| {
             use egui::PointerButton::{Extra1, Extra2};

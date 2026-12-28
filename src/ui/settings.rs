@@ -227,6 +227,9 @@ impl App {
                     ui.add(
                         egui::Label::new(include_str!("../../LICENSE.txt")).wrap().selectable(true),
                     );
+                    heading(ui, "MilkDrop");
+                    let milkdrop = include_str!("../milkdrop/LICENSE");
+                    ui.add(egui::Label::new(milkdrop).wrap().selectable(true));
                 });
             });
             ui.add_space(20.0);

@@ -6,7 +6,7 @@ use eframe::egui::{
     self, Align2, Color32, Id, PopupCloseBehavior, Rect, Sense, Ui, ViewportCommand, pos2, vec2,
 };
 
-use super::{covers, icons, songs::Kind, theme::*, widgets::*};
+use super::{covers, icons, milkdrop::text_over, songs::Kind, theme::*, widgets::*};
 use crate::{
     app::{App, Mode, Page},
     model::*,
@@ -402,6 +402,10 @@ impl App {
             self.set_mode(Mode::Normal);
         }
         ui.painter().rect_filled(rect, 0.0, Color32::from_gray(18));
+        if !self.visuals_picture(ui, rect) {
+            let song = self.now.and_then(|id| self.lib.song(id));
+            self.wide_backdrop(ui, rect, song.map_or(0, |s| s.cover));
+        }
         let Some(song) = self.now.and_then(|id| self.lib.song(id)).cloned() else {
             text(
                 ui,
@@ -411,10 +415,10 @@ impl App {
                 medium(24.0),
                 Color32::WHITE,
             );
+            self.visuals_controls(ui, rect);
             self.full_exit(ui, rect);
             return;
         };
-        self.wide_backdrop(ui, rect, song.cover);
         let side = (rect.height() * 0.46).min(rect.width() * 0.4).max(120.0);
         let art = Rect::from_center_size(
             rect.center() - vec2(0.0, rect.height() * 0.12),
@@ -427,7 +431,7 @@ impl App {
                 vec2(rect.width() - 120.0, h),
             )
         };
-        text(
+        text_over(
             ui,
             line(20.0, 50.0),
             Align2::CENTER_CENTER,
@@ -436,8 +440,15 @@ impl App {
             Color32::WHITE,
         );
         let soft = Color32::from_white_alpha(200);
-        text(ui, line(68.0, 30.0), Align2::CENTER_CENTER, &song.artist_line(), regular(19.0), soft);
-        text(
+        text_over(
+            ui,
+            line(68.0, 30.0),
+            Align2::CENTER_CENTER,
+            &song.artist_line(),
+            regular(19.0),
+            soft,
+        );
+        text_over(
             ui,
             line(98.0, 26.0),
             Align2::CENTER_CENTER,
@@ -450,6 +461,18 @@ impl App {
             let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(rect));
             ui.multiply_opacity(shown);
             let bottom = rect.bottom();
+            // MilkDrop can be white everywhere, just like the controls.
+            let mut shade = egui::Mesh::default();
+            for (i, (y, dark)) in [(250.0, 0), (150.0, 170), (0.0, 210)].into_iter().enumerate() {
+                for x in [rect.left(), rect.right()] {
+                    shade.colored_vertex(pos2(x, bottom - y), Color32::from_black_alpha(dark));
+                }
+                if let Some(a) = (i as u32 * 2).checked_sub(2) {
+                    shade.add_triangle(a, a + 1, a + 2);
+                    shade.add_triangle(a + 1, a + 2, a + 3);
+                }
+            }
+            ui.painter().add(shade);
             self.transport(
                 ui,
                 pos2(rect.center().x, bottom - 104.0),
@@ -476,6 +499,7 @@ impl App {
             let volume =
                 Rect::from_min_size(pos2(rect.right() - 220.0, bottom - 121.0), vec2(180.0, 34.0));
             self.volume(ui, volume, Color32::WHITE);
+            self.visuals_controls(ui, rect);
             self.full_exit(ui, rect);
         }
     }
@@ -483,6 +507,7 @@ impl App {
     fn full_exit(&mut self, ui: &Ui, rect: Rect) {
         let at =
             Rect::from_min_size(pos2(rect.right() - 60.0, rect.top() + 16.0), vec2(44.0, 44.0));
+        ui.painter().circle_filled(at.center(), 22.0, Color32::from_black_alpha(150));
         let name = "Leave full screen";
         let exit = icon_at(
             ui,

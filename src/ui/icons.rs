@@ -28,6 +28,7 @@ pub const FOLDER_OFF: &str = "\u{eb83}";
 pub const FOLDER_OPEN: &str = "\u{e2c8}";
 pub const FULLSCREEN: &str = "\u{e5d0}";
 pub const FULLSCREEN_EXIT: &str = "\u{e5d1}";
+pub const GRAPHIC_EQ: &str = "\u{e1b8}";
 pub const HISTORY: &str = "\u{e8b3}";
 pub const IMAGE: &str = "\u{e3f4}";
 pub const INFO: &str = "\u{e88e}";

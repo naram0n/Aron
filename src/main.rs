@@ -4,6 +4,9 @@ mod app;
 mod audio;
 mod import;
 mod library;
+#[rustfmt::skip]
+#[allow(clippy::all)] // Kept as it is in its own repository.
+mod milkdrop;
 mod model;
 mod online;
 mod queue;

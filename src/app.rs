@@ -20,6 +20,7 @@ use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, M
 use crate::{
     audio, import,
     library::{Library, fold},
+    milkdrop,
     model::*,
     online,
     queue::Queue,
@@ -39,6 +40,7 @@ pub enum Msg {
     Open(Vec<PathBuf>),
     Media(MediaControlEvent),
     Taskbar(TaskbarButton),
+    Visuals(milkdrop::Ask),
     TrayToggle,
     Exit,
     AddFolders(Vec<PathBuf>),
@@ -72,6 +74,7 @@ pub enum Page {
     Artist(String),
     Albums,
     Album(String),
+    MilkDrop,
     Queue,
     SongInfo(SongId),
     Editor(SongId),
@@ -222,6 +225,8 @@ pub struct App {
     pub dont_ask: bool,
     pub toasts: Vec<Toast>,
     pub textures: Textures,
+    /// Started when first shown.
+    pub visuals: Option<milkdrop::Visuals>,
     /// Pictures from Deezer by artist; 0 when there is none.
     pub artist_art: HashMap<String, u64>,
     asking: HashSet<String>,
@@ -289,6 +294,7 @@ impl App {
         };
         let mut app = Self {
             textures: Textures::new(ctx.clone(), store.covers()),
+            visuals: None,
             artist_art: store.meta("artist_art").unwrap_or_default(),
             now: queue.current(),
             start_at: store.meta("position").unwrap_or(session.position),
@@ -1658,6 +1664,12 @@ impl App {
                 Msg::Taskbar(TaskbarButton::Previous) => self.previous(),
                 Msg::Taskbar(TaskbarButton::PlayPause) => self.toggle_play(),
                 Msg::Taskbar(TaskbarButton::Next) => self.next(false),
+                Msg::Visuals(milkdrop::Ask::PlayPause) => self.toggle_play(),
+                Msg::Visuals(milkdrop::Ask::Next) => self.next(false),
+                Msg::Visuals(milkdrop::Ask::Previous) => self.previous(),
+                Msg::Visuals(milkdrop::Ask::Fullscreen) => {
+                    self.set_mode(if self.mode == Mode::Full { Mode::Normal } else { Mode::Full });
+                }
                 Msg::TrayToggle => self.set_hidden(!self.hidden),
                 Msg::Exit => {
                     self.quitting = true;
@@ -1736,6 +1748,11 @@ impl App {
             && let Some(taskbar) = &self.taskbar
         {
             taskbar.update(self.playing, true);
+        }
+        if let Some(visuals) = &self.visuals {
+            let song = self.now.and_then(|id| self.lib.song(id));
+            let line = song.map(|s| format!("{} – {}", s.title, s.artist_line()));
+            visuals.set_song(line.unwrap_or_default());
         }
         let awake = self.playing && self.settings.keep_awake;
         if awake != self.awake {

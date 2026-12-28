@@ -314,6 +314,7 @@ fn every_page_draws_at_every_size() {
         Page::Artist("Nobody".into()),
         Page::Albums,
         Page::Album("Album 5".into()),
+        Page::MilkDrop,
         Page::Queue,
         Page::SongInfo(1),
         Page::SongInfo(999),
