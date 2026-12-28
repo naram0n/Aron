@@ -48,10 +48,11 @@ impl App {
             let cell = width / across as f32;
             let tile = (cell * 0.3).clamp(76.0, 149.0);
             let row = tile * 1.5;
-            let size = vec2(width, noise::COUNT.div_ceil(across) as f32 * row);
+            let shown: Vec<_> = (0..noise::COUNT).filter(|i| noise::available(*i)).collect();
+            let size = vec2(width, shown.len().div_ceil(across) as f32 * row);
             let (all, _) = ui.allocate_exact_size(size, Sense::hover());
-            for i in 0..noise::COUNT {
-                let at = vec2((i % across) as f32 * cell, (i / across) as f32 * row);
+            for (n, i) in shown.into_iter().enumerate() {
+                let at = vec2((n % across) as f32 * cell, (n / across) as f32 * row);
                 let rect = Rect::from_min_size(all.min + at, vec2(cell - 14.0, tile));
                 if ui.is_rect_visible(rect) {
                     self.noise_tile(ui, rect, i);

@@ -1,10 +1,12 @@
-//! Background sounds, made up while they play: nothing to ship, and no loop to hear.
+//! Background sounds. All but two are made up while they play: hardly anything to ship, and no loop
+//! to hear.
 //! They have their own output, so they play next to the music or without it.
 
 use std::{
     f32::consts::{PI, TAU},
+    path::PathBuf,
     sync::{
-        Arc,
+        Arc, LazyLock,
         atomic::{AtomicBool, AtomicU32, Ordering::Relaxed},
     },
     thread::Thread,
@@ -13,6 +15,8 @@ use std::{
 
 use anyhow::{Context as _, Result, bail};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+
+use crate::audio::Source;
 
 pub const COUNT: usize = 16;
 
@@ -23,14 +27,14 @@ pub const SOUNDS: [(&str, &str, f32); COUNT] = [
     ("Pink noise", "", 0.42),
     ("Brown noise", "", 1.4),
     ("Rain", "", 0.95),
-    ("Thunder", "", 1.6),
-    ("Waterfall", "", 0.42),
-    ("Ocean waves", "", 1.1),
+    ("Thunder", "", 3.2),
+    ("Waterfall", "", 0.6),
+    ("Ocean waves", "", 0.88),
     ("Wind", "", 1.2),
-    ("Leaves", "", 1.6),
+    ("Forest", "", 2.6),
     ("Fireplace", "", 2.0),
-    ("Café", "", 1.0),
-    ("Pencil", "", 2.6),
+    ("Café", "", 4.5),
+    ("Pencil", "", 1.7),
     ("Crickets", "", 2.5),
     ("Deep sleep", "2 Hz binaural beat", 0.2),
     ("Focus", "14 Hz binaural beat", 0.16),
@@ -169,6 +173,21 @@ impl Pings {
     }
 }
 
+/// Tiny bursts at random moments, to shape hiss into something that crackles or splashes.
+#[derive(Default)]
+struct Grains([f32; 2]);
+impl Grains {
+    fn next(&mut self, rng: &mut Rng, rate: f32, per_second: f32, seconds: f32) -> [f32; 2] {
+        for g in &mut self.0 {
+            *g *= 1.0 - 1.0 / (seconds * rate);
+            if rng.unit() < per_second / rate {
+                *g += rng.unit().powi(4);
+            }
+        }
+        self.0
+    }
+}
+
 /// A large room: eight echoes that keep feeding each other, darker each time. Separate ones
 /// would ring like a pipe.
 struct Room([(Vec<f32>, usize, f32); 8]);
@@ -222,10 +241,10 @@ fn make(index: usize, r: f32) -> Box<dyn Sound> {
         5 => Box::new(waterfall(r)),
         6 => Box::new(ocean(r)),
         7 => Box::new(wind(r)),
-        8 => Box::new(leaves(r)),
+        8 => Box::new(forest(r)),
         9 => Box::new(fireplace(r)),
-        10 => Box::new(cafe(r)),
-        11 => Box::new(pencil(r)),
+        10 => Box::new(looped(r, &CAFE)),
+        11 => Box::new(looped(r, &PENCIL)),
         12 => Box::new(crickets(r)),
         13 => Box::new(tones(r, 110.0, 112.0)),
         14 => Box::new(tones(r, 200.0, 214.0)),
@@ -261,47 +280,81 @@ fn rain(r: f32) -> impl Sound {
     }
 }
 
+/// Strikes with rolls that tumble on after them, and only a trace of rain.
 fn thunder(r: f32) -> impl Sound {
     let mut rain = rain(r);
-    let mut deep = [Filter::new(r, 90.0, 0.7), Filter::new(r, 90.0, 0.7)];
-    let mut crack = [Filter::new(r, 700.0, 0.6), Filter::new(r, 700.0, 0.6)];
-    let mut roll = Drift::new(0.1, 1.0, 0.22);
+    let mut body = [Filter::new(r, 200.0, 0.6), Filter::new(r, 200.0, 0.6)];
+    let mut deep = [Filter::new(r, 75.0, 0.8), Filter::new(r, 75.0, 0.8)];
+    let mut room = Room::new(r);
     // Until the next one, its age, strength, length and how close it is.
-    let (mut wait, mut age, mut power, mut long, mut near) = (2.0f32, 99.0f32, 0.0, 4.0, 0.0);
+    let (mut wait, mut age, mut power, mut long, mut near) = (0.6f32, 99.0f32, 0.0, 4.0, 0.9);
+    // One strike is many claps, from ever further along the lightning.
+    let (mut clap, mut roll) = ([0.0f32; 2], [0.0f32; 2]);
+    let mut count = 0u32;
     move |rng: &mut Rng| {
         wait -= 1.0 / r;
         age += 1.0 / r;
         if wait <= 0.0 {
-            (wait, age) = (rng.range(14.0, 34.0), 0.0);
-            (power, long, near) = (rng.range(0.5, 1.0), rng.range(2.5, 5.0), rng.unit());
+            (wait, age) = (rng.range(7.0, 17.0), 0.0);
+            (power, long, near) = (rng.range(0.6, 1.0), rng.range(2.2, 4.5), rng.unit());
+        }
+        let fade = (-age / long).exp();
+        let swell = (age / (0.7 - 0.68 * near)).min(1.0);
+        if rng.unit() < (3.0 + 22.0 * (-age / 0.5).exp()) * fade / r {
+            let side = rng.range(0.6, 1.4);
+            let kick = power * fade * swell * rng.range(0.3, 1.0);
+            clap[0] = clap[0].max(kick * side);
+            clap[1] = clap[1].max(kick * (2.0 - side));
+        }
+        count = count.wrapping_add(1);
+        if count.is_multiple_of(32) {
+            // Air swallows the high part first, and all of it on a long way.
+            let hz = 110.0 + 240.0 * (-age / 1.8).exp() + 2600.0 * near * near * (-age / 0.3).exp();
+            body.iter_mut().for_each(|b| b.tune(hz, 0.6));
         }
         let bed = rain.next(rng);
-        let roll = roll.next(rng, r);
-        let rise = (age / (0.9 - 0.8 * near)).min(1.0);
-        let boom = power * rise * rise * (-age / long).exp() * (0.3 + roll);
-        let snap = power * near * near * (age / 0.01).min(1.0) * (-age / 0.35).exp() * roll;
-        std::array::from_fn(|i| {
+        let bolts: [f32; 2] = std::array::from_fn(|i| {
+            clap[i] *= 1.0 - 3.2 / r;
+            // Only the first claps of a close one are sharp.
+            let sharp = 9.0 + 300.0 * near * (-age / 0.25).exp();
+            roll[i] += (clap[i] - roll[i]) * sharp / r;
             let w = rng.white();
-            bed[i] * 0.45 + deep[i].low(w) * boom * 5.0 + crack[i].low(w) * snap * 1.2
-        })
+            (body[i].low(w) * 2.6 + deep[i].low(w) * 3.0) * roll[i]
+        });
+        let echo = room.next(bolts);
+        std::array::from_fn(|i| bed[i] * 0.025 + bolts[i] + echo[i] * 0.3)
     }
 }
 
+/// Falling water is mostly bubbles: each rings for a moment, small ones high, large ones low.
 fn waterfall(r: f32) -> impl Sound {
     let mut pink = [Pink::default(), Pink::default()];
-    let mut body = [Filter::new(r, 420.0, 0.5), Filter::new(r, 380.0, 0.5)];
-    let mut spray = [Filter::new(r, 2600.0, 0.5), Filter::new(r, 2900.0, 0.5)];
-    let mut churn = [Drift::new(0.6, 1.4, 0.09), Drift::new(0.6, 1.4, 0.11)];
+    let mut roar = [Filter::new(r, 260.0, 0.6), Filter::new(r, 240.0, 0.6)];
+    let mut churn = [Drift::new(0.55, 1.45, 0.16), Drift::new(0.55, 1.45, 0.19)];
+    let mut spray = [Filter::new(r, 3200.0, 0.5), Filter::new(r, 3600.0, 0.5)];
+    let mut splash = Grains::default();
+    let mut surge = Drift::new(0.8, 1.2, 1.4);
+    let mut bubbles = Pings(Vec::with_capacity(160));
     move |rng: &mut Rng| {
+        let surge = surge.next(rng, r);
+        if rng.unit() < 1800.0 * surge / r {
+            let hz = 280.0 * 16f32.powf(rng.unit().powf(1.2));
+            let level = 0.28 * rng.unit().powi(4) * (500.0 / hz).powf(0.35);
+            bubbles.add(r, hz, rng.range(0.0, 0.25), 14.0 / hz.sqrt() * 0.09, level, rng.unit());
+        }
+        let b = bubbles.next();
+        let grains = splash.next(rng, r, 900.0 * surge, 0.005);
         std::array::from_fn(|i| {
             let p = pink[i].next(rng);
-            body[i].band(p) * churn[i].next(rng, r) * 1.6
-                + spray[i].band(rng.white()) * 0.16
-                + p * 0.35
+            roar[i].low(p) * churn[i].next(rng, r) * 0.45
+                + spray[i].band(rng.white()) * (0.05 + grains[i] * 0.22) * surge
+                + p * 0.24
+                + b[i]
         })
     }
 }
 
+/// Waves that rise darkly, crash, and fizz away over the sand.
 fn ocean(r: f32) -> impl Sound {
     struct Wave {
         age: f32,
@@ -310,41 +363,75 @@ fn ocean(r: f32) -> impl Sound {
         pan: f32,
         tone: [Filter; 2],
     }
-    let tone = || [Filter::new(r, 400.0, 0.6), Filter::new(r, 400.0, 0.6)];
-    let mut waves =
-        [0.0, 5.5].map(|age| Wave { age, long: 11.0, power: 0.8, pan: 0.5, tone: tone() });
+    let pair = |hz: f32, q: f32| [Filter::new(r, hz, q), Filter::new(r, hz, q)];
+    let mut waves = [(1.5, 10.0, 0.9), (4.0, 13.0, 0.6)].map(|(age, long, power)| Wave {
+        age,
+        long,
+        power,
+        pan: 0.5,
+        tone: pair(400.0, 0.6),
+    });
     let mut pink = [Pink::default(), Pink::default()];
-    let mut deep = [Filter::new(r, 160.0, 0.6), Filter::new(r, 160.0, 0.6)];
+    let mut deep = pair(140.0, 0.6);
+    let mut thin = pair(130.0, 0.6);
+    let mut hiss = pair(4800.0, 0.5);
+    let mut foam = Grains::default();
+    let mut bubbles = Pings(Vec::with_capacity(48));
+    let mut tumble = [Drift::new(0.5, 1.5, 0.12), Drift::new(0.5, 1.5, 0.15)];
     let mut count = 0u32;
     move |rng: &mut Rng| {
         count = count.wrapping_add(1);
         let p = [pink[0].next(rng), pink[1].next(rng)];
-        let mut out = [deep[0].low(p[0]) * 0.4, deep[1].low(p[1]) * 0.4];
+        let rough = [tumble[0].next(rng, r), tumble[1].next(rng, r)];
+        let mut out = [deep[0].low(p[0]) * 0.25, deep[1].low(p[1]) * 0.25];
+        let surf = [thin[0].high(p[0]), thin[1].high(p[1])];
+        let mut fizz = [0.0; 2];
         for w in &mut waves {
             w.age += 1.0 / r;
             if w.age >= w.long {
                 w.age = 0.0;
                 (w.long, w.power, w.pan) =
-                    (rng.range(9.0, 14.0), rng.range(0.55, 1.0), rng.range(0.3, 0.7));
+                    (rng.range(8.0, 15.0), rng.range(0.4, 1.0), rng.range(0.2, 0.8));
             }
-            // Swells for a third of its time, breaks, then runs back down the sand.
             let x = w.age / w.long;
-            let swell = if x < 0.35 {
-                (x / 0.35).powi(3)
+            let (roar, bright, sand, crash) = if x < 0.32 {
+                let rise = x / 0.32;
+                (0.4 * rise.powi(3), 0.12 * rise.powi(4), 0.0, 0.0)
             } else {
-                let y = (x - 0.35) / 0.65;
-                (1.0 - y).powi(2) * (1.0 - y * 0.3)
+                let y = (x - 0.32) / 0.68;
+                let hit = (y / 0.05).min(1.0);
+                (
+                    (0.4 + 0.6 * hit) * (1.0 - y).powi(4),
+                    0.12 + 0.88 * hit * (1.0 - y).powi(3),
+                    (y / 0.14).min(1.0) * (1.0 - y).powf(1.6),
+                    hit * (-y * 14.0).exp(),
+                )
             };
             if count.is_multiple_of(32) {
-                let foam = if x < 0.35 { swell } else { 0.55 + swell * 0.45 };
-                w.tone.iter_mut().for_each(|t| t.tune(300.0 + 5200.0 * foam, 0.6));
+                w.tone.iter_mut().for_each(|t| t.tune(260.0 + 4200.0 * bright, 0.6));
             }
-            let sides = [1.4 - w.pan * 0.8, 0.6 + w.pan * 0.8];
+            // It breaks on one side first and runs along the beach.
+            let along = (w.pan + (x - 0.4) * 0.8).clamp(0.0, 1.0);
+            let sides = [1.4 - along * 0.8, 0.6 + along * 0.8];
             for i in 0..2 {
-                out[i] += w.tone[i].low(p[i]) * swell * w.power * sides[i] * 1.1;
+                let body = w.tone[i].low(surf[i]) * roar * 1.2 + deep[i].state[1] * crash * 0.3;
+                out[i] += body * rough[i] * w.power * sides[i];
+                fizz[i] += sand * w.power * sides[i];
             }
         }
-        out
+        let wet = (fizz[0] + fizz[1]) * 0.5;
+        let grains = foam.next(rng, r, 1400.0 * wet, 0.0025);
+        if rng.unit() < 260.0 * wet / r {
+            let level = 0.08 * wet * rng.unit().powi(3);
+            bubbles.add(r, rng.range(1200.0, 5000.0), 0.2, 0.012, level, rng.unit());
+        }
+        let b = bubbles.next();
+        std::array::from_fn(|i| {
+            out[i]
+                + p[i] * 0.025
+                + hiss[i].band(rng.white()) * fizz[i] * (0.02 + grains[i] * 0.22)
+                + b[i]
+        })
     }
 }
 
@@ -370,49 +457,109 @@ fn wind(r: f32) -> impl Sound {
     }
 }
 
-/// A soft steady hush that breathes, with a bird somewhere now and then.
-fn leaves(r: f32) -> impl Sound {
-    let mut thin = [Filter::new(r, 230.0, 0.7), Filter::new(r, 230.0, 0.7)];
-    let mut soft = [Filter::new(r, 4200.0, 0.7), Filter::new(r, 4200.0, 0.7)];
-    let mut breath = Drift::new(0.65, 1.3, 4.0);
-    let mut side = [Drift::new(0.85, 1.15, 1.6), Drift::new(0.85, 1.15, 1.9)];
+/// Birds calling to each other, over leaves that only rustle when the wind passes.
+fn forest(r: f32) -> impl Sound {
+    #[derive(Clone, Copy)]
+    enum Song {
+        Whistle,
+        Trill,
+        Warble,
+        Dove,
+    }
+    struct Bird {
+        song: Song,
+        /// The pitch it sings around.
+        base: f32,
+        pan: f32,
+        loud: f32,
+        /// Notes sung so far and in this song, and seconds to the next.
+        sung: u32,
+        notes: u32,
+        wait: f32,
+        from: f32,
+        to: f32,
+        long: f32,
+        age: f32,
+        phase: f32,
+    }
+    let mut birds = [
+        (Song::Whistle, 3700.0, 0.25, 0.10, 1.0),
+        (Song::Trill, 4600.0, 0.85, 0.07, 4.5),
+        (Song::Warble, 3000.0, 0.65, 0.10, 2.8),
+        (Song::Warble, 4100.0, 0.1, 0.05, 8.0),
+        (Song::Dove, 470.0, 0.4, 0.07, 6.5),
+    ]
+    .map(|(song, base, pan, loud, wait)| Bird {
+        song,
+        base,
+        pan,
+        loud,
+        sung: 0,
+        notes: 0,
+        wait,
+        from: base,
+        to: base,
+        long: 0.1,
+        age: 9.0,
+        phase: 0.0,
+    });
     let mut room = Room::new(r);
-    // Seconds to the next note, notes left, and what this bird's notes are like.
-    let (mut wait, mut notes) = (6.0f32, 0u32);
-    let (mut from, mut to, mut long, mut every, mut pan) = (6000.0f32, 5000.0, 0.09, 0.3, 0.5f32);
-    let (mut age, mut phase) = (9.0f32, 0.0f32);
-    let mut count = 0u32;
+    let mut pink = [Pink::default(), Pink::default()];
+    let mut thin = [Filter::new(r, 500.0, 0.6), Filter::new(r, 500.0, 0.6)];
+    let mut leaf = [Filter::new(r, 3600.0, 0.5), Filter::new(r, 4100.0, 0.5)];
+    let mut rustle = Grains::default();
+    let mut gust = Drift::new(0.0, 1.0, 3.0);
     move |rng: &mut Rng| {
-        wait -= 1.0 / r;
-        age += 1.0 / r;
-        if wait <= 0.0 {
-            if notes == 0 {
-                notes = 2 + (rng.unit() * 5.0) as u32;
-                from = rng.range(3800.0, 7000.0);
-                to = from * rng.range(0.68, 1.12);
-                (long, every) = (rng.range(0.05, 0.13), rng.range(0.17, 0.36));
-                pan = rng.unit();
+        let mut calls = [0.0; 2];
+        for b in &mut birds {
+            b.wait -= 1.0 / r;
+            b.age += 1.0 / r;
+            if b.wait <= 0.0 {
+                if b.sung == b.notes {
+                    b.sung = 0;
+                    b.notes = match b.song {
+                        Song::Whistle => 2,
+                        Song::Trill => 9 + (rng.unit() * 9.0) as u32,
+                        Song::Warble => 5 + (rng.unit() * 7.0) as u32,
+                        Song::Dove => 3 + (rng.unit() * 2.0) as u32,
+                    };
+                }
+                let (from, to, long, gap) = match b.song {
+                    Song::Whistle => {
+                        let step = if b.sung == 0 { 1.0 } else { 0.84 };
+                        (step, step * 0.985, 0.36, 0.09)
+                    }
+                    Song::Trill => (1.18, 0.88, 0.045, 0.035),
+                    Song::Warble => {
+                        let from = rng.range(0.75, 1.4);
+                        let to = from * rng.range(0.72, 1.35);
+                        (from, to, rng.range(0.05, 0.15), rng.range(0.02, 0.08))
+                    }
+                    Song::Dove if b.sung == 1 => (1.0, 1.12, 0.55, 0.16),
+                    Song::Dove => (0.98, 0.94, 0.32, 0.2),
+                };
+                (b.from, b.to, b.long, b.age) = (b.base * from, b.base * to, long, 0.0);
+                b.sung += 1;
+                b.wait = long + if b.sung == b.notes { rng.range(3.5, 13.0) } else { gap };
             }
-            notes -= 1;
-            age = 0.0;
-            wait = if notes == 0 { rng.range(9.0, 28.0) } else { every * rng.range(0.95, 1.05) };
+            if b.age < b.long {
+                let x = b.age / b.long;
+                b.phase = (b.phase + (b.from + (b.to - b.from) * x) / r).fract();
+                let shape = ((x * PI).sin() * 1.8).min(1.0);
+                let turn = b.phase * TAU;
+                let s = (turn.sin() + (turn * 2.0).sin() * 0.06) * shape * shape * b.loud;
+                calls[0] += s * (1.0 - b.pan);
+                calls[1] += s * b.pan;
+            }
         }
-        let mut bird = 0.0;
-        if age < long {
-            let x = age / long;
-            phase = (phase + (from + (to - from) * x.sqrt()) / r).fract();
-            bird = (phase * TAU).sin() * (x * PI).sin().powi(2) * 0.05;
-        }
-        let echo = room.next([bird * (1.0 - pan), bird * pan]);
-        let b = breath.next(rng, r);
-        count = count.wrapping_add(1);
+        // Trees throw the sound back.
+        let echo = room.next(calls);
+        let g = gust.next(rng, r);
+        let grains = rustle.next(rng, r, 25.0 + 700.0 * g * g, 0.004);
         std::array::from_fn(|i| {
-            if count.is_multiple_of(64) {
-                // Stronger wind is also brighter.
-                soft[i].tune(3000.0 + 1300.0 * b, 0.7);
-            }
-            let hush = soft[i].low(thin[i].high(rng.white()));
-            hush * b * side[i].next(rng, r) * 0.3 + echo[i]
+            let air = thin[i].low(pink[i].next(rng)) * (0.03 + 0.1 * g);
+            let leaves = leaf[i].band(rng.white()) * (grains[i] * 0.12 + g * g * 0.012);
+            air + leaves + calls[i] + echo[i] * 0.45
         })
     }
 }
@@ -471,231 +618,59 @@ fn fireplace(r: f32) -> impl Sound {
     }
 }
 
-/// A room full of people, none of whom say anything.
-fn cafe(r: f32) -> impl Sound {
-    struct Voice {
-        pitch: f32,
-        /// Falls through each sentence, and moves a little with each syllable.
-        melody: f32,
-        /// Where it is and where it's going.
-        accent: [f32; 2],
-        phase: f32,
-        /// Filter, where it is and where it's going.
-        formants: [(Filter, f32, f32); 3],
-        size: f32,
-        level: f32,
-        target: f32,
-        syllable: f32,
-        closing: f32,
-        sentence: f32,
-        length: f32,
-        hiss: f32,
-        breath: Filter,
-        cords: f32,
-        pan: f32,
-        loud: f32,
-        near: f32,
-    }
-    const VOWELS: [[f32; 3]; 8] = [
-        [700.0, 1150.0, 2500.0],
-        [550.0, 1750.0, 2500.0],
-        [400.0, 1950.0, 2600.0],
-        [560.0, 900.0, 2450.0],
-        [320.0, 950.0, 2300.0],
-        [500.0, 1400.0, 2400.0],
-        [620.0, 1250.0, 2450.0],
-        [500.0, 1500.0, 2500.0],
-    ];
-    const WIDTHS: [f32; 3] = [4.5, 8.0, 9.0];
-    const PEOPLE: usize = 20;
-    // Not the same people, but the same crowd every time.
-    let mut seed = Rng(0x5eed);
-    let mut voices: Vec<Voice> = (0..PEOPLE)
-        .map(|i| {
-            let woman = i % 2 == 0;
-            let near = if i < 3 { 1.0 } else { 0.0 };
-            Voice {
-                pitch: if woman { seed.range(178.0, 245.0) } else { seed.range(104.0, 148.0) },
-                melody: 1.0,
-                accent: [1.0; 2],
-                phase: seed.unit(),
-                formants: WIDTHS.map(|q| (Filter::new(r, 600.0, q), 600.0, 600.0)),
-                size: if woman { seed.range(1.1, 1.22) } else { seed.range(0.95, 1.06) },
-                level: 0.0,
-                target: 0.0,
-                syllable: 0.0,
-                closing: 0.03,
-                sentence: seed.range(-3.0, 2.5),
-                length: 3.0,
-                hiss: 0.0,
-                breath: Filter::new(r, seed.range(3800.0, 6000.0), 0.8),
-                cords: 0.0,
-                pan: seed.unit(),
-                loud: if i < 3 { 0.75 } else { seed.range(0.35, 0.7) },
-                near,
-            }
-        })
-        .collect();
-    let mut room = Room::new(r);
-    let mut dull = [Filter::new(r, 1900.0, 0.5), Filter::new(r, 1900.0, 0.5)];
-    let mut hum = [Filter::new(r, 150.0, 0.7), Filter::new(r, 150.0, 0.7)];
-    let mut floor = [Filter::new(r, 50.0, 0.7), Filter::new(r, 50.0, 0.7)];
-    let mut air = [Pink::default(), Pink::default()];
-    let mut dishes = Pings(Vec::with_capacity(48));
-    // Seconds to the next clink, clinks left, and where.
-    let (mut next, mut clinks, mut place) = (2.5f32, 0u32, 0.5f32);
-    let mut count = 0u32;
-    move |rng: &mut Rng| {
-        count = count.wrapping_add(1);
-        let (mut dry, mut wet) = ([0.0; 2], [0.0; 2]);
-        for v in &mut voices {
-            v.syllable -= 1.0 / r;
-            v.sentence -= 1.0 / r;
-            if v.syllable <= 0.0 {
-                // Sentences count down to 0; below that is the silence after them.
-                if v.sentence < -v.length {
-                    v.length = rng.range(0.9, 3.4);
-                    v.sentence = v.length;
-                    v.melody = rng.range(1.08, 1.25);
-                } else if v.sentence <= 0.0 && v.target > 0.0 {
-                    v.length = rng.range(1.0, 5.0);
-                }
-                let talking = v.sentence > 0.0;
-                let stress = rng.unit();
-                v.syllable = 0.1 + 0.15 * stress * rng.range(0.6, 1.1);
-                v.closing = rng.range(0.02, 0.055);
-                v.target = if talking { 0.35 + 0.65 * stress } else { 0.0 };
-                v.accent[1] = 0.88 + 0.3 * stress;
-                v.hiss = if talking && rng.unit() < 0.3 { rng.range(0.3, 1.0) } else { 0.0 };
-                let vowel = VOWELS[(rng.unit() * 8.0) as usize % 8];
-                for (f, hz) in v.formants.iter_mut().zip(vowel) {
-                    f.2 = hz * v.size * rng.range(0.94, 1.06);
-                }
-            }
-            // The mouth closes between syllables.
-            let target = if v.syllable < v.closing { v.target * 0.08 } else { v.target };
-            v.level += (target - v.level) * 70.0 / r;
-            v.hiss *= 1.0 - 22.0 / r;
-            if v.level < 1e-4 {
-                continue;
-            }
-            // Down to about 0.85 at the end, like anyone finishing a sentence.
-            let fall = 0.86 + (v.melody - 0.86) * (v.sentence / v.length).clamp(0.0, 1.0);
-            let wobble = 1.0 + rng.white() * 0.02;
-            v.accent[0] += (v.accent[1] - v.accent[0]) * 14.0 / r;
-            v.phase += v.pitch * fall * v.accent[0] * wobble / r;
-            v.phase = v.phase.fract();
-            // Vocal cords open slowly and snap shut. A softer pulse has no upper voice left,
-            // which is how demons sound.
-            let x = (v.phase / 0.6).min(1.0);
-            let flow = 6.75 * x * x * (1.0 - x);
-            let push = flow - v.cords;
-            v.cords = flow;
-            let source = push * (r / 1500.0) + rng.white() * 0.05 * flow;
-            let mut s = 0.0;
-            for (i, (filter, now, goal)) in v.formants.iter_mut().enumerate() {
-                if count.is_multiple_of(32) {
-                    *now += (*goal - *now) * (32.0 * 28.0 / r).min(1.0);
-                    filter.tune(*now, WIDTHS[i]);
-                }
-                s += filter.band(source) * [0.7, 1.0, 0.9][i];
-            }
-            let s = (s * v.level + v.breath.band(rng.white()) * v.hiss * 0.8) * v.loud;
-            let sides = [1.0 - v.pan * 0.7, 0.3 + v.pan * 0.7];
-            for i in 0..2 {
-                dry[i] += s * sides[i] * (0.12 + 0.35 * v.near);
-                wet[i] += s * sides[i];
-            }
-        }
-        next -= 1.0 / r;
-        if next <= 0.0 {
-            if clinks == 0 {
-                (clinks, place) = (1 + (rng.unit().powi(2) * 6.0) as u32, rng.range(0.1, 0.9));
-            }
-            clinks -= 1;
-            next = if clinks == 0 { rng.range(2.0, 9.0) } else { rng.range(0.04, 0.22) };
-            let (hz, level) = (rng.range(2300.0, 4200.0), rng.range(0.01, 0.05));
-            for (part, long) in [(1.0, 0.2), (1.52, 0.15), (2.13, 0.12), (2.94, 0.08)] {
-                let hz = hz * part * rng.range(0.97, 1.03);
-                dishes.add(r, hz, 0.0, long, level * rng.range(0.3, 1.0), place);
-            }
-        }
-        let d = dishes.next();
-        let echo = room.next([wet[0] + d[0], wet[1] + d[1]]);
-        std::array::from_fn(|i| {
-            dry[i]
-                + dull[i].low(echo[i])
-                + echo[i] * 0.2
-                + d[i] * 0.3
-                + floor[i].high(hum[i].low(rng.white())) * 1.1
-                + air[i].next(rng) * 0.05
-        })
-    }
+/// Voices and pencils can't be faked, so these two are short recordings. They aren't ours to share,
+/// so they are read from a folder that stays out of git.
+static CAFE: LazyLock<Clip> = LazyLock::new(|| clip("cafe.opus", 1.0));
+static PENCIL: LazyLock<Clip> = LazyLock::new(|| clip("pencil.opus", 0.5));
+
+/// The folder "Noise recordings", searched upwards from the program.
+static RECORDINGS: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+    let program = std::env::current_exe().ok()?;
+    let mut folders = program.ancestors().map(|p| p.join("Noise recordings"));
+    folders.find(|p| p.join("cafe.opus").is_file() && p.join("pencil.opus").is_file())
+});
+
+/// Whether this sound can play here: the recorded ones need their files.
+pub fn available(index: usize) -> bool {
+    !matches!(index, 10 | 11) || RECORDINGS.is_some()
 }
 
-/// Every letter starts with a soft knock on the desk, followed by quiet drags over the paper.
-fn pencil(r: f32) -> impl Sound {
-    let mut knock = Pings(Vec::with_capacity(12));
-    let mut wood = Filter::new(r, 700.0, 0.7);
-    let mut felt = Filter::new(r, 1600.0, 0.6);
-    let mut tick = Filter::new(r, 2600.0, 0.6);
-    let mut drag = Filter::new(r, 700.0, 0.6);
-    let mut soft = Filter::new(r, 1100.0, 0.6);
-    let mut desk = Filter::new(r, 220.0, 0.6);
-    let mut air = Pink::default();
-    let mut lead = Filter::new(r, 5200.0, 0.7);
-    let mut grain = Filter::new(r, 60.0, 0.6);
-    // Seconds into the stroke, its length and the gap after it.
-    let (mut age, mut long, mut gap) = (0.0f32, 0.0f32, 0.3f32);
-    let (mut strokes, mut letters, mut words) = (0u32, 4u32, 0u32);
-    let (mut force, mut bright, mut pitch, mut hit) = (0.0f32, 0.0f32, 700.0f32, 0.0f32);
-    let mut count = 0u32;
-    move |rng: &mut Rng| {
-        age += 1.0 / r;
-        count = count.wrapping_add(1);
-        if age > long + gap {
-            let lands = strokes == 0;
-            if lands {
-                strokes = 1 + (rng.unit() * 3.0) as u32;
-            }
-            strokes -= 1;
-            (age, long) = (0.0, rng.range(0.07, 0.18));
-            (force, pitch) = (rng.range(0.45, 1.0), rng.range(480.0, 1000.0));
-            bright = if rng.unit() < 0.3 { rng.range(0.3, 1.0) } else { 0.12 };
-            gap = if strokes > 0 {
-                rng.range(0.0, 0.02)
-            } else if letters > 0 {
-                letters -= 1;
-                rng.range(0.03, 0.12)
-            } else {
-                (letters, words) = (1 + (rng.unit() * 6.0) as u32, words + 1);
-                if words.is_multiple_of(8) { rng.range(1.0, 2.6) } else { rng.range(0.25, 0.6) }
-            };
-            if lands {
-                hit = rng.range(0.25, 1.0);
-                let low = rng.range(170.0, 260.0);
-                for (part, long, level) in [(1.0, 0.075, 0.3), (1.9, 0.05, 0.2), (3.1, 0.03, 0.1)] {
-                    let hz = low * part * rng.range(0.94, 1.06);
-                    knock.add(r, hz, -0.15, long, hit * level, 0.5);
-                }
-            }
+/// Stereo at 48 kHz, which is what Opus always decodes to.
+type Clip = Vec<[f32; 2]>;
+
+/// Fades the last `overlap` seconds into the first, so that the end runs on into the start.
+/// Empty if the file is missing or broken.
+fn clip(name: &str, overlap: f32) -> Clip {
+    let Some(folder) = &*RECORDINGS else { return Vec::new() };
+    let mut samples = Vec::new();
+    let read = Source::open(&folder.join(name)).and_then(|mut source| {
+        while source.read(&mut samples)? {}
+        Ok(())
+    });
+    if let Err(e) = read {
+        log::warn!("{name}: {e:#}");
+        return Vec::new();
+    }
+    let mut clip = samples.as_chunks::<2>().0.to_vec();
+    let n = (overlap * 48_000.0) as usize;
+    let tail = clip.split_off(clip.len().saturating_sub(n));
+    for (i, (head, tail)) in clip.iter_mut().zip(tail).enumerate() {
+        let (up, down) = (i as f32 / n as f32 * PI / 2.0).sin_cos();
+        *head = [head[0] * up + tail[0] * down, head[1] * up + tail[1] * down];
+    }
+    clip
+}
+
+fn looped(r: f32, clip: &'static Clip) -> impl Sound {
+    let mut at = 0.0f64;
+    move |_: &mut Rng| {
+        if clip.is_empty() {
+            return [0.0; 2];
         }
-        // The hand speeds up and slows down again.
-        let speed = if age < long { (age / long * PI).sin() } else { 0.0 };
-        if count.is_multiple_of(32) {
-            drag.tune(pitch * (0.7 + 0.6 * speed), 0.6);
-        }
-        let tooth = 0.6 + grain.low(rng.white()).abs() * 9.0;
-        let w = rng.white();
-        hit *= 1.0 - 170.0 / r;
-        let s = felt.low(wood.band(w * hit)) * 0.9
-            + tick.band(w * hit * hit * hit) * 0.06
-            + soft.low(drag.band(w)) * speed * force * tooth * 0.13
-            + lead.band(w) * speed * force * tooth * bright * 0.012
-            // Dead silence between words would sound cut out.
-            + desk.low(air.next(rng)) * 0.02
-            + knock.next()[0];
-        [s, s * 0.92]
+        let (i, part) = (at as usize, at.fract() as f32);
+        let (a, b) = (clip[i % clip.len()], clip[(i + 1) % clip.len()]);
+        at = (at + 48_000.0 / f64::from(r)) % clip.len() as f64;
+        [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part]
     }
 }
 
@@ -922,6 +897,7 @@ mod tests {
         let bad: Vec<String> = SOUNDS
             .par_iter()
             .enumerate()
+            .filter(|(i, _)| available(*i))
             .filter_map(|(i, (name, ..))| {
                 let s = record(i, 20);
                 let peak = s.iter().flatten().fold(0.0f32, |m, v| m.max(v.abs()));
@@ -961,6 +937,19 @@ mod tests {
         for (i, beat) in [(13, 2.0), (14, 14.0), (15, 0.0)] {
             let s = record(i, 20);
             assert!((hz(&s, 1) - hz(&s, 0) - beat).abs() < 0.11, "{}", SOUNDS[i].0);
+        }
+    }
+
+    #[test]
+    fn clips_loop_without_a_click() {
+        if RECORDINGS.is_none() {
+            return;
+        }
+        for (clip, seconds) in [(&CAFE, 19.5), (&PENCIL, 30.0)] {
+            assert!((clip.len() as f32 / 48_000.0 - seconds).abs() < 0.05, "{}", clip.len());
+            let jump = |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs().max((a[1] - b[1]).abs());
+            let usual = clip.windows(2).map(|w| jump(w[0], w[1])).fold(0.0, f32::max);
+            assert!(jump(clip[clip.len() - 1], clip[0]) < usual * 0.5);
         }
     }
 
