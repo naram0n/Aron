@@ -321,6 +321,9 @@ fn every_page_draws_at_every_size() {
         Page::Artist("Nobody".into()),
         Page::Albums,
         Page::Album("Album 5".into()),
+        Page::Cone(crate::cone::Page::Home),
+        Page::Cone(crate::cone::Page::Videos),
+        Page::Cone(crate::cone::Page::Playlists),
         Page::MilkDrop,
         Page::Noises,
         Page::Queue,
@@ -344,6 +347,74 @@ fn every_page_draws_at_every_size() {
         h.set_size(vec2(300.0, 220.0));
         h.run_steps(3);
     }
+}
+
+#[test]
+fn cone_uses_arons_history() {
+    use crate::cone::Page as Video;
+    let dir = library("cone", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    h.get_by_role_and_label(Role::Tab, "Cone").click();
+    h.run_steps(3);
+    h.get_by_role_and_label(Role::Tab, "Videos").click();
+    h.run_steps(3);
+    app(&mut h).cone().new_playlist("Movies", Vec::new());
+    app(&mut h).go_video(Video::Playlist(0));
+    app(&mut h).go_video(Video::Playlists);
+    app(&mut h).cone().asks.push(crate::cone::Ask::ForgetPlaylists);
+    h.run_steps(3);
+    assert_eq!(*app(&mut h).page(), Page::Cone(Video::Playlists));
+    assert!(!app(&mut h).history.contains(&Page::Cone(Video::Playlist(0))));
+    h.key_press_modifiers(Modifiers::ALT, Key::ArrowLeft);
+    h.run_steps(3);
+    // Space is for the music while there is no video.
+    h.key_press(Key::Space);
+    h.run_steps(3);
+    assert!(app(&mut h).playing && !app(&mut h).shows_video());
+}
+
+/// `CONE_MEDIA` is a folder with "Show 1.mp4", "Show 2 4K.mp4" and "tone.mp3", each over 10 seconds.
+#[test]
+#[ignore = "needs media files and a sound device"]
+fn music_and_video_take_turns() {
+    let media = PathBuf::from(std::env::var("CONE_MEDIA").unwrap());
+    let dir = library("turns", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    app(&mut h).set_volume(0.0);
+    app(&mut h).cone().set().muted = true;
+    let wait = |h: &mut Harness<'static, Option<App>>, what: &str, test: fn(&mut App) -> bool| {
+        for _ in 0..300 {
+            h.run_steps(1);
+            if test(app(h)) {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("never happened: {what}");
+    };
+    app(&mut h).open_files(vec![media.join("tone.mp3")]);
+    wait(&mut h, "music plays", |a| a.playing && a.position() > 0.2);
+    app(&mut h).open_files(vec![media.join("Show 1.mp4")]);
+    wait(&mut h, "video stops the music", |a| a.cone().position() > 0.2 && !a.playing);
+    assert!(app(&mut h).shows_video());
+    h.key_press(Key::F);
+    wait(&mut h, "full screen", |a| a.mode == Mode::Full);
+    h.key_press(Key::Escape);
+    wait(&mut h, "back from full screen", |a| a.mode == Mode::Normal && a.shows_video());
+    h.key_press(Key::Space);
+    wait(&mut h, "space pauses the video", |a| !a.cone().playing() && !a.playing);
+    h.key_press(Key::Space);
+    wait(&mut h, "space plays the video", |a| a.cone().playing() && !a.playing);
+    // The end leads to the next one in the folder.
+    app(&mut h).cone().seek_to(1e9);
+    wait(&mut h, "next video", |a| a.cone().title() == "Show 2 4K.mp4" && a.cone().playing());
+    app(&mut h).toggle_play();
+    wait(&mut h, "music stops the video", |a| a.playing && !a.cone().playing());
+    app(&mut h).toggle_play();
+    app(&mut h).cone().toggle_play();
+    wait(&mut h, "video again", |a| a.cone().playing() && a.shows_video());
+    app(&mut h).go(Page::Songs);
+    wait(&mut h, "leaving the page pauses", |a| !a.cone().playing() && !a.shows_video());
 }
 
 #[test]

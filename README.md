@@ -2,19 +2,22 @@
 
 # Aron
 
-A small, fast music player for Windows, made for big libraries. It is Nora spelled backwards: a
+A small, fast media player for Windows, for videos and big music libraries. It is Nora spelled backwards: a
 rebuild in Rust of [Nora](https://github.com/Sandakan/Nora) by Sandakan Nipunajith, without the
 parts I don't use.
 
+- Cone, a video player: library, playlists, resume, bookmarks, subtitle files, equalizer, picture
+  controls and network streams. It plays what Windows has decoders for, and Dolby Digital sound
 - Songs, artists, albums, folders and playlists, with sorting, filters and a typo-tolerant search
 - Plays mp3, flac, opus, ogg, wav, aac and m4a, at 0.25 to 4 times the speed
 - Edits tags and covers, and looks them up on iTunes and Deezer when asked
-- Mini player, full screen, media keys, taskbar buttons and tray icon
+- Mini player and full screen for music and video, media keys, taskbar buttons and tray icon
 - 14 background noises to mix, from rain to crickets
 - MilkDrop 3 visuals on their own page, behind the full-screen player or in a separate window
 - Imports a Nora library, including playlists and listening counts, in Settings
 
-Artist pictures come from Deezer. Nothing else is sent anywhere.
+Artist pictures come from Deezer. Network streams come from the address you open. Nothing else is sent
+anywhere.
 
 ## Build
 
@@ -35,7 +38,10 @@ touching it.
 
 ## Licence
 
-MIT, see [LICENSE.txt](LICENSE.txt). The visuals in `src/milkdrop` are BSD 3-Clause, see
+MIT, see [LICENSE.txt](LICENSE.txt), except for two parts. The video player in `src/cone` comes from
+[Cone](https://github.com/naram0n/Cone) and is [GPL 2 or later](src/cone/COPYING), with its own
+[credits](src/cone/CREDITS.md); a built program contains it, so the GPL covers the program as a whole.
+The visuals in `src/milkdrop` are BSD 3-Clause, see
 [their licence](src/milkdrop/LICENSE). The design, icon and default covers are from Nora. The fonts are
 Poppins (SIL Open Font License) and Material Symbols (Apache License 2.0). Text is shown in Futura Std
 when it is installed for the current Windows user; it is not included.

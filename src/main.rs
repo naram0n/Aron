@@ -2,6 +2,9 @@
 
 mod app;
 mod audio;
+#[rustfmt::skip]
+#[allow(clippy::all)] // Close to its own repository.
+mod cone;
 mod import;
 mod library;
 #[rustfmt::skip]
@@ -85,7 +88,7 @@ fn main() {
     let files: Vec<PathBuf> = std::env::args_os()
         .skip(1)
         .map(PathBuf::from)
-        .filter(|p| model::is_audio(p))
+        .filter(|p| model::is_audio(p) || cone::is_media(p))
         .filter_map(|p| std::path::absolute(p).ok())
         .collect();
     if system::send_to_running(&dir, &files) {

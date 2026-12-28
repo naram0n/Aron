@@ -3,7 +3,7 @@
 pub mod covers;
 mod editor;
 #[rustfmt::skip]
-mod icons;
+pub mod icons;
 mod info;
 mod milkdrop;
 mod noises;
@@ -26,6 +26,7 @@ use eframe::egui::{
 
 use crate::{
     app::{Action, App, Dialog, Mode, Page, PictureFor},
+    cone,
     model::*,
 };
 use theme::*;
@@ -60,7 +61,7 @@ pub fn defaults(ctx: &egui::Context) -> Arc<Defaults> {
     made
 }
 
-const SHORTCUTS: [(&str, &str); 21] = [
+const SHORTCUTS: [(&str, &str); 22] = [
     ("Space", "Play or pause"),
     ("Ctrl + →  /  ←", "Next or previous song"),
     ("Shift + →  /  ←", "10 seconds forward or back"),
@@ -81,6 +82,7 @@ const SHORTCUTS: [(&str, &str); 21] = [
     ("Ctrl or Shift + click", "Select several songs"),
     ("Esc", "Clear the selection"),
     ("C", "MilkDrop's controls and their keys, while it is shown"),
+    ("Ctrl + P", "Cone's settings and keys, on its page"),
     ("Ctrl + /", "This list"),
 ];
 
@@ -97,7 +99,10 @@ impl eframe::App for App {
         }
     }
 
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        if let Some(cone) = &mut self.cone {
+            cone.show_picture(frame);
+        }
         self.draw(ui);
     }
 
@@ -123,10 +128,22 @@ impl App {
             || (self.settings.reduced_motion_on_battery && self.on_battery);
         ctx.all_styles_mut(|s| s.animation_time = if still { 0.0 } else { 0.12 });
         if self.dialog.is_none() {
-            self.shortcuts(&ctx);
+            let mut busy = false;
+            if matches!(self.page(), Page::Cone(_))
+                && (self.mode == Mode::Normal || self.shows_video())
+            {
+                let cone = self.cone();
+                busy = cone.dialog.is_some();
+                cone.keys(ui);
+                self.answer_cone();
+            }
+            if !busy {
+                self.shortcuts(&ctx);
+            }
         }
         let full = ui.max_rect();
         match self.mode {
+            Mode::Mini | Mode::Full if self.shows_video() => self.cone().ui(ui, full),
             Mode::Mini => self.mini_player(ui),
             Mode::Full => self.full_player(ui),
             Mode::Normal => self.normal(ui, full),
@@ -134,6 +151,7 @@ impl App {
         if let Some(visuals) = &mut self.visuals {
             visuals.end_frame();
         }
+        self.answer_cone();
         self.dialogs(&ctx);
         self.messages(&ctx);
         self.dropped_files(ui, full);
@@ -146,7 +164,9 @@ impl App {
         let colors = c(ui);
         ui.painter().rect_filled(full, 0.0, colors.bg);
         let top = full.with_max_y(full.top() + 42.0);
-        let bottom = full.with_min_y(full.bottom() - 88.0);
+        // The video has its own bar, with its own buttons.
+        let video = self.shows_video();
+        let bottom = full.with_min_y(full.bottom() - if video { 0.0 } else { 88.0 });
         let side_width = if full.width() > 980.0 { 210.0 } else { 64.0 };
         let side = Rect::from_min_max(
             top.left_bottom() + vec2(0.0, 0.0),
@@ -170,6 +190,8 @@ impl App {
                 Page::Artist(name) => self.artist_page(ui, name),
                 Page::Albums => self.albums_page(ui),
                 Page::Album(name) => self.album_page(ui, name),
+                // Up to the edges, unlike other pages.
+                Page::Cone(_) => self.cone().ui(ui, page),
                 Page::MilkDrop => self.milkdrop_page(ui),
                 Page::Noises => self.noises_page(ui),
                 Page::Queue => self.queue_page(ui),
@@ -180,7 +202,9 @@ impl App {
         });
         self.sidebar(ui, side, side_width > 100.0);
         self.title_bar(ui, top);
-        self.player_bar(ui, bottom);
+        if !video {
+            self.player_bar(ui, bottom);
+        }
     }
 
     fn title_bar(&mut self, ui: &mut Ui, rect: Rect) {
@@ -271,9 +295,11 @@ impl App {
             Page::Folder(_) => Page::Folders,
             Page::Artist(_) => Page::Artists,
             Page::Album(_) => Page::Albums,
+            Page::Cone(_) => Page::Cone(cone::Page::Home),
             other => other.clone(),
         };
         let entries = [
+            (Page::Cone(cone::Page::Home), icons::SMART_DISPLAY, "Cone"),
             (Page::Search, icons::SEARCH, "Search"),
             (Page::Songs, icons::MUSIC_NOTE, "Songs"),
             (Page::Playlists, icons::QUEUE_MUSIC, "Playlists"),
@@ -313,7 +339,10 @@ impl App {
                 text(ui, line, Align2::LEFT_CENTER, name, medium(14.5), color);
             }
             if r.clicked() {
-                self.go(page);
+                match page {
+                    Page::Cone(page) => self.go_video(page),
+                    page => self.go(page),
+                }
             }
             if !wide {
                 r.on_hover_text(name);
@@ -603,7 +632,11 @@ impl App {
                 .ctx()
                 .layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("drop")));
             painter.rect_filled(rect, 0.0, Color32::from_black_alpha(170));
-            let text = "Drop songs to play them, or folders to add them";
+            let text = if matches!(self.page(), Page::Cone(_)) {
+                "Drop videos, sound, subtitles or folders to play them"
+            } else {
+                "Drop songs or videos to play them, or music folders to add them"
+            };
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
@@ -612,7 +645,9 @@ impl App {
                 Color32::WHITE,
             );
         }
-        if !dropped.is_empty() {
+        if !dropped.is_empty() && matches!(self.page(), Page::Cone(_)) {
+            self.open_videos(dropped);
+        } else if !dropped.is_empty() {
             let (folders, files): (Vec<_>, Vec<_>) = dropped.into_iter().partition(|p| p.is_dir());
             if !folders.is_empty() {
                 self.add_folders(folders);

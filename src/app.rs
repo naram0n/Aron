@@ -18,7 +18,9 @@ use notify::Watcher as _;
 use souvlaki::{MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition};
 
 use crate::{
-    audio, import,
+    audio,
+    cone::{self, Cone},
+    import,
     library::{Library, fold},
     milkdrop,
     model::*,
@@ -75,6 +77,7 @@ pub enum Page {
     Artist(String),
     Albums,
     Album(String),
+    Cone(cone::Page),
     MilkDrop,
     Noises,
     Queue,
@@ -229,6 +232,10 @@ pub struct App {
     pub textures: Textures,
     /// Started when first shown.
     pub visuals: Option<milkdrop::Visuals>,
+    /// The video player. Started when first shown.
+    pub cone: Option<Cone>,
+    /// The video on the page and whether it plays, as Windows was told.
+    cone_shown: Option<(String, bool)>,
     /// Started with the first noise.
     noise: Option<Noise>,
     /// Not remembered: nobody wants a surprise at the next start.
@@ -301,6 +308,8 @@ impl App {
         let mut app = Self {
             textures: Textures::new(ctx.clone(), store.covers()),
             visuals: None,
+            cone: None,
+            cone_shown: None,
             noise: None,
             noises_on: Default::default(),
             artist_art: store.meta("artist_art").unwrap_or_default(),
@@ -450,6 +459,9 @@ impl App {
     }
 
     pub fn set_hidden(&mut self, hidden: bool) {
+        if hidden && let Some(cone) = &mut self.cone {
+            cone.pause();
+        }
         self.hidden = hidden;
         self.ctx.send_viewport_cmd(ViewportCommand::Visible(!hidden));
         if !hidden {
@@ -548,6 +560,13 @@ impl App {
         }
     }
     fn page_changed(&mut self) {
+        let video_page = match self.page() {
+            Page::Cone(page) => Some(page.clone()),
+            _ => None,
+        };
+        if let Some(cone) = &mut self.cone {
+            cone.page_changed(video_page);
+        }
         self.view.selected.clear();
         self.view.selecting = false;
         self.view.filter.clear();
@@ -555,6 +574,83 @@ impl App {
         self.view.dragging = None;
         self.view.scroll_to_current = *self.page() == Page::Queue;
         self.view.focus_search = *self.page() == Page::Search;
+    }
+
+    // ------------------------------------------------------------ videos
+
+    pub fn cone(&mut self) -> &mut Cone {
+        self.cone.get_or_insert_with(|| Cone::new(self.ctx.clone(), &self.dir, self.window != 0))
+    }
+
+    /// Cone's player is open, rather than its library or a page of Aron.
+    pub fn shows_video(&self) -> bool {
+        matches!(self.page(), Page::Cone(_)) && self.cone.as_ref().is_some_and(Cone::shows_player)
+    }
+
+    /// Media keys are for the video, unless music plays.
+    fn video_first(&mut self) -> Option<&mut Cone> {
+        if self.playing || self.cone_shown.is_none() { None } else { self.cone.as_mut() }
+    }
+
+    fn tick_cone(&mut self) {
+        let mut shown = None;
+        let on_page = matches!(self.page(), Page::Cone(_));
+        if let Some(cone) = &mut self.cone {
+            cone.tick();
+            if on_page && cone.source().is_some() {
+                shown = Some((cone.title(), cone.playing()));
+            }
+        }
+        self.answer_cone();
+        if shown == self.cone_shown {
+            return;
+        }
+        let started =
+            shown.as_ref().is_some_and(|s| s.1) && !self.cone_shown.as_ref().is_some_and(|s| s.1);
+        self.cone_shown = shown;
+        if started && self.playing {
+            self.toggle_play();
+        }
+        self.show_media();
+    }
+
+    /// Does what Cone asked for.
+    pub fn answer_cone(&mut self) {
+        let asks = self.cone.as_mut().map(|c| std::mem::take(&mut c.asks)).unwrap_or_default();
+        for ask in asks {
+            match ask {
+                cone::Ask::Mode(mode) => self.set_mode(mode),
+                cone::Ask::Go(page) => self.go_video(page),
+                cone::Ask::ForgetPlaylists => {
+                    let mut i = 0;
+                    self.history.retain(|page| {
+                        let keep = !matches!(page, Page::Cone(cone::Page::Playlist(_)));
+                        self.history_at -= usize::from(!keep && i < self.history_at);
+                        i += 1;
+                        keep
+                    });
+                }
+            }
+        }
+        if let Some(cone) = &mut self.cone {
+            cone.mode = self.mode;
+        }
+    }
+
+    /// Also leaves the player when its page is already open.
+    pub fn go_video(&mut self, page: cone::Page) {
+        self.cone().in_player = false;
+        self.go(Page::Cone(page));
+    }
+
+    pub fn open_videos(&mut self, files: Vec<PathBuf>) {
+        if !matches!(self.page(), Page::Cone(_)) {
+            self.go_video(cone::Page::Home);
+        }
+        if self.mode == Mode::Mini {
+            self.set_mode(Mode::Normal);
+        }
+        self.cone().open_paths(files);
     }
 
     // ------------------------------------------------------------ playback
@@ -594,6 +690,9 @@ impl App {
         self.loaded = true;
         self.start_at = position;
         self.playing = true;
+        if let Some(cone) = &mut self.cone {
+            cone.pause();
+        }
         self.listen =
             Some(Listen { song: id, seconds: 0.0, since: Some(Instant::now()), seeks: Vec::new() });
         if id < EXTERNAL {
@@ -625,6 +724,9 @@ impl App {
         } else if self.loaded {
             self.playing = true;
             self.engine.play();
+            if let Some(cone) = &mut self.cone {
+                cone.pause();
+            }
             if let Some(l) = &mut self.listen {
                 l.since = Some(Instant::now());
             }
@@ -809,8 +911,10 @@ impl App {
     fn show_media(&mut self) {
         let position = self.position();
         let song = self.now.and_then(|id| self.lib.song(id)).cloned();
-        let title = match &song {
-            Some(s) if self.playing => format!("{} - {}", s.title, s.artist_line()),
+        let video = self.cone_shown.clone().filter(|_| !self.playing);
+        let title = match (&song, &video) {
+            (_, Some((title, _))) => format!("{title} - Aron"),
+            (Some(s), _) if self.playing => format!("{} - {}", s.title, s.artist_line()),
             _ => "Aron".into(),
         };
         self.ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
@@ -819,9 +923,18 @@ impl App {
             let _ = tray.set_tooltip(Some(title.chars().take(100).collect::<String>()));
         }
         if let Some(taskbar) = &self.taskbar {
-            taskbar.update(self.playing, false);
+            taskbar.update(self.playing || video.as_ref().is_some_and(|v| v.1), false);
         }
         let Some(media) = &mut self.media else { return };
+        if let Some((title, playing)) = video {
+            let _ = media.set_metadata(MediaMetadata { title: Some(&title), ..Default::default() });
+            let _ = media.set_playback(if playing {
+                MediaPlayback::Playing { progress: None }
+            } else {
+                MediaPlayback::Paused { progress: None }
+            });
+            return;
+        }
         let Some(song) = song else {
             let _ = media.set_playback(MediaPlayback::Stopped);
             return;
@@ -848,6 +961,10 @@ impl App {
 
     /// Plays files from anywhere, also when they aren't in the library.
     pub fn open_files(&mut self, files: Vec<PathBuf>) {
+        let (videos, files): (Vec<_>, Vec<_>) = files.into_iter().partition(|p| cone::is_media(p));
+        if !videos.is_empty() {
+            return self.open_videos(videos);
+        }
         let mut ids = Vec::new();
         for path in files.into_iter().filter(|p| is_audio(p)) {
             if let Some(id) = self.lib.id_of(&path) {
@@ -1685,9 +1802,9 @@ impl App {
                     self.open_files(files);
                 }
                 Msg::Media(event) => self.on_media(event),
-                Msg::Taskbar(TaskbarButton::Previous) => self.previous(),
-                Msg::Taskbar(TaskbarButton::PlayPause) => self.toggle_play(),
-                Msg::Taskbar(TaskbarButton::Next) => self.next(false),
+                Msg::Taskbar(TaskbarButton::Previous) => self.on_media(MediaControlEvent::Previous),
+                Msg::Taskbar(TaskbarButton::PlayPause) => self.on_media(MediaControlEvent::Toggle),
+                Msg::Taskbar(TaskbarButton::Next) => self.on_media(MediaControlEvent::Next),
                 Msg::Visuals(milkdrop::Ask::PlayPause) => self.toggle_play(),
                 Msg::Visuals(milkdrop::Ask::Next) => self.next(false),
                 Msg::Visuals(milkdrop::Ask::Previous) => self.previous(),
@@ -1738,6 +1855,17 @@ impl App {
 
     fn on_media(&mut self, event: MediaControlEvent) {
         use souvlaki::SeekDirection::Forward;
+        if let Some(cone) = self.video_first() {
+            match event {
+                MediaControlEvent::Play if !cone.playing() => cone.toggle_play(),
+                MediaControlEvent::Pause | MediaControlEvent::Stop => cone.pause(),
+                MediaControlEvent::Toggle => cone.toggle_play(),
+                MediaControlEvent::Next => cone.skip(1),
+                MediaControlEvent::Previous => cone.skip(-1),
+                _ => {}
+            }
+            return;
+        }
         match event {
             MediaControlEvent::Play if !self.playing => self.toggle_play(),
             MediaControlEvent::Pause | MediaControlEvent::Stop if self.playing => {
@@ -1764,6 +1892,7 @@ impl App {
     /// Runs before every frame, and while the window is hidden.
     pub fn tick(&mut self) {
         self.receive();
+        self.tick_cone();
         if self.refresh_after.is_some_and(|at| at <= Instant::now()) {
             self.refresh_after = None;
             self.lib.refresh(&self.settings);
@@ -1771,14 +1900,17 @@ impl App {
         if system::TASKBAR_CREATED.swap(false, Relaxed)
             && let Some(taskbar) = &self.taskbar
         {
-            taskbar.update(self.playing, true);
+            let video = self.cone_shown.as_ref().is_some_and(|v| v.1);
+            taskbar.update(self.playing || video, true);
         }
         if let Some(visuals) = &self.visuals {
             let song = self.now.and_then(|id| self.lib.song(id));
             let line = song.map(|s| format!("{} – {}", s.title, s.artist_line()));
             visuals.set_song(line.unwrap_or_default());
         }
-        let awake = self.playing && self.settings.keep_awake;
+        let video = self.cone.as_ref().is_some_and(|c| c.playing());
+        let watching = video && self.cone.as_ref().is_some_and(Cone::has_video);
+        let awake = watching || (self.playing && self.settings.keep_awake);
         if awake != self.awake {
             self.awake = awake;
             system::keep_awake(awake);
@@ -1795,7 +1927,7 @@ impl App {
         if self.playing && self.last_position_save.elapsed().as_secs() >= 10 {
             self.save_position();
         }
-        let wait = match (self.playing, self.hidden) {
+        let wait = match (self.playing || video, self.hidden) {
             (true, false) => 200,
             (true, true) => 5000,
             _ if self.settings != self.saved_settings || !self.toasts.is_empty() => 1000,
@@ -1807,6 +1939,9 @@ impl App {
     pub fn shut_down(&mut self) {
         self.stop_scan.store(true, Relaxed);
         self.remember_window();
+        if let Some(cone) = &mut self.cone {
+            cone.save();
+        }
         self.save_session();
         self.finish_listen();
         self.engine.stop();
