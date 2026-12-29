@@ -89,10 +89,13 @@ const SHORTCUTS: [(&str, &str); 22] = [
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.tick();
-        if ctx.input(|i| i.viewport().close_requested()) && !self.quitting {
-            if self.settings.close_to_tray && self.tray.is_some() {
+        if ctx.input(|i| i.viewport().close_requested()) {
+            if !self.quitting && self.settings.close_to_tray && self.tray.is_some() {
                 ctx.send_viewport_cmd(ViewportCommand::CancelClose);
                 self.set_hidden(true);
+            } else if self.omega.as_ref().is_some_and(|o| !o.may_quit()) {
+                ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+                self.quitting = false;
             } else {
                 self.quitting = true;
             }
@@ -192,6 +195,7 @@ impl App {
                 Page::Album(name) => self.album_page(ui, name),
                 // Up to the edges, unlike other pages.
                 Page::Cone(_) => self.cone().ui(ui, page),
+                Page::Omega => self.omega().ui(ui, page),
                 Page::MilkDrop => self.milkdrop_page(ui),
                 Page::Noises => self.noises_page(ui),
                 Page::Queue => self.queue_page(ui),
@@ -301,6 +305,7 @@ impl App {
         let entries = [
             (Page::Cone(cone::Page::Home), icons::SMART_DISPLAY, "Cone"),
             (Page::Cone(cone::Page::Network), icons::CELL_TOWER, "Network"),
+            (Page::Omega, icons::DOWNLOAD, "Omega"),
             (Page::Search, icons::SEARCH, "Search"),
             (Page::Songs, icons::MUSIC_NOTE, "Songs"),
             (Page::Playlists, icons::QUEUE_MUSIC, "Playlists"),

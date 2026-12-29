@@ -12,6 +12,9 @@ mod library;
 mod milkdrop;
 mod model;
 mod noise;
+#[rustfmt::skip]
+#[allow(clippy::all)] // Close to its own repository.
+mod omega;
 mod online;
 mod queue;
 mod scan;

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::{library::fold, tags};
 
-fn agent() -> ureq::Agent {
+pub fn agent() -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::NativeTls)
         .root_certs(ureq::tls::RootCerts::PlatformVerifier)

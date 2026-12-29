@@ -25,6 +25,7 @@ use crate::{
     milkdrop,
     model::*,
     noise::{self, Noise},
+    omega::Omega,
     online,
     queue::Queue,
     scan,
@@ -78,6 +79,7 @@ pub enum Page {
     Albums,
     Album(String),
     Cone(cone::Page),
+    Omega,
     MilkDrop,
     Noises,
     Queue,
@@ -236,6 +238,8 @@ pub struct App {
     pub cone: Option<Cone>,
     /// The video on the page and whether it plays, as Windows was told.
     cone_shown: Option<(String, bool)>,
+    /// The downloader. Started when first shown.
+    pub omega: Option<Omega>,
     /// Started with the first noise.
     noise: Option<Noise>,
     /// Not remembered: nobody wants a surprise at the next start.
@@ -272,6 +276,10 @@ pub struct Post {
     ctx: egui::Context,
 }
 impl Post {
+    #[cfg(test)]
+    pub fn nowhere(ctx: &egui::Context) -> Self {
+        Self { tx: channel().0, ctx: ctx.clone() }
+    }
     pub fn send(&self, msg: Msg) {
         let _ = self.tx.send(msg);
         self.ctx.request_repaint();
@@ -310,6 +318,7 @@ impl App {
             visuals: None,
             cone: None,
             cone_shown: None,
+            omega: None,
             noise: None,
             noises_on: Default::default(),
             artist_art: store.meta("artist_art").unwrap_or_default(),
@@ -580,6 +589,11 @@ impl App {
 
     pub fn cone(&mut self) -> &mut Cone {
         self.cone.get_or_insert_with(|| Cone::new(self.ctx.clone(), &self.dir, self.window != 0))
+    }
+
+    pub fn omega(&mut self) -> &mut Omega {
+        let post = self.post();
+        self.omega.get_or_insert_with(|| Omega::new(&self.ctx, post))
     }
 
     /// Cone's player is open, rather than its library or a page of Aron.
@@ -1893,6 +1907,9 @@ impl App {
     pub fn tick(&mut self) {
         self.receive();
         self.tick_cone();
+        if let Some(omega) = &mut self.omega {
+            omega.receive(&self.ctx);
+        }
         if self.refresh_after.is_some_and(|at| at <= Instant::now()) {
             self.refresh_after = None;
             self.lib.refresh(&self.settings);
@@ -1941,6 +1958,9 @@ impl App {
         self.remember_window();
         if let Some(cone) = &mut self.cone {
             cone.save();
+        }
+        if let Some(omega) = &self.omega {
+            omega.cancel();
         }
         self.save_session();
         self.finish_listen();

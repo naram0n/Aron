@@ -325,6 +325,7 @@ fn every_page_draws_at_every_size() {
         Page::Cone(crate::cone::Page::Videos),
         Page::Cone(crate::cone::Page::Network),
         Page::Cone(crate::cone::Page::Playlists),
+        Page::Omega,
         Page::MilkDrop,
         Page::Noises,
         Page::Queue,
@@ -454,6 +455,83 @@ fn music_and_video_take_turns() {
     wait(&mut h, "video again", |a| a.cone().playing() && a.shows_video());
     app(&mut h).go(Page::Songs);
     wait(&mut h, "leaving the page pauses", |a| !a.cone().playing() && !a.shows_video());
+}
+
+/// Spotify has no such kind of link, so this is refused without the internet.
+#[test]
+fn omega_goes_on_behind_other_pages() {
+    let dir = library("omega", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    h.get_by_role_and_label(Role::Tab, "Omega").click();
+    h.run_steps(3);
+    h.get_by_label("Spotify").click();
+    h.run_steps(2);
+    h.get_by_role(Role::TextInput).focus();
+    h.run_steps(2);
+    h.event(egui::Event::Paste("https://open.spotify.com/nothing".into()));
+    h.run_steps(2);
+    h.key_press(Key::Enter);
+    h.run_steps(2);
+    app(&mut h).go(Page::Songs);
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    h.run_steps(3);
+    app(&mut h).go(Page::Omega);
+    h.run_steps(3);
+    h.get_by_label("Only Spotify track, album and playlist links work");
+}
+
+/// Downloads one short video from the page, with pictures into ARON_SHOTS.
+#[test]
+#[ignore = "needs the internet, yt-dlp and ffmpeg"]
+fn omega_downloads() {
+    let out = PathBuf::from(std::env::var_os("ARON_SHOTS").expect("ARON_SHOTS"));
+    let dir = library("omega-live", 3);
+    let mut h = harness(&dir, vec2(1280.0, 760.0));
+    app(&mut h).settings.theme = ThemeChoice::Dark;
+    app(&mut h).go(Page::Omega);
+    app(&mut h).omega().folder = dir.join("saved");
+    let shot = |h: &mut Harness<'static, Option<App>>, name: &str| {
+        h.run_steps(5);
+        h.render().unwrap().save(out.join(format!("{name}.png"))).unwrap();
+    };
+    let wait = |h: &mut Harness<'static, Option<App>>, label: &str| {
+        for _ in 0..450 {
+            h.run_steps(1);
+            if h.query_by_label_contains(label).is_some() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        panic!("never shown: {label}");
+    };
+    shot(&mut h, "omega-empty");
+    h.get_by_role(Role::TextInput).focus();
+    h.run_steps(2);
+    h.event(egui::Event::Paste("https://www.youtube.com/watch?v=jNQXAC9IVRw".into()));
+    h.run_steps(2);
+    h.key_press(Key::Enter);
+    wait(&mut h, "jawed");
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    shot(&mut h, "omega-ready");
+    h.set_size(vec2(720.0, 500.0));
+    shot(&mut h, "omega-small");
+    h.set_size(vec2(1280.0, 760.0));
+    app(&mut h).settings.theme = ThemeChoice::Light;
+    shot(&mut h, "omega-light");
+    app(&mut h).settings.theme = ThemeChoice::Dark;
+    h.run_steps(2);
+    h.get_by_role_and_label(Role::Button, "Download").click();
+    h.run_steps(2);
+    app(&mut h).go(Page::Songs);
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    h.run_steps(2);
+    app(&mut h).go(Page::Omega);
+    wait(&mut h, "1 file saved");
+    shot(&mut h, "omega-done");
+    // Opens in Aron's own video player.
+    h.get_by_label("Open file").click();
+    h.run_steps(5);
+    assert!(app(&mut h).shows_video());
 }
 
 #[test]

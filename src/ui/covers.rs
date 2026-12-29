@@ -181,7 +181,7 @@ fn square(image: DynamicImage, max: u32) -> DynamicImage {
     if side > max { image.resize_exact(max, max, FilterType::CatmullRom) } else { image }
 }
 
-fn upload(ctx: &Context, image: DynamicImage) -> TextureHandle {
+pub fn upload(ctx: &Context, image: DynamicImage) -> TextureHandle {
     let size = [image.width() as usize, image.height() as usize];
     let pixels = ColorImage::from_rgba_unmultiplied(size, &image.into_rgba8());
     let options = TextureOptions {
