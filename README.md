@@ -12,14 +12,15 @@ parts I don't use.
 - Plays mp3, flac, opus, ogg, wav, aac and m4a, at 0.25 to 4 times the speed
 - Edits tags and covers, and looks them up on iTunes and Deezer when asked
 - Omega, a downloader for YouTube, SoundCloud, Bandcamp and Spotify links (Spotify songs are looked up on
-  YouTube Music). Needs yt-dlp and ffmpeg: `winget install yt-dlp.yt-dlp Gyan.FFmpeg`
+  YouTube Music). It uses yt-dlp, ffmpeg and Deno, which Aron gets from their official releases when the page
+  is first opened, and keeps up to date by itself
 - Mini player and full screen for music and video, media keys, taskbar buttons and tray icon
 - 14 background noises to mix, from rain to crickets
 - MilkDrop 3 visuals on their own page, behind the full-screen player or in a separate window
 - Imports a Nora library, including playlists and listening counts, in Settings
 
 Artist pictures come from Deezer. Network streams come from the address you open, and
-downloads from the sites whose links you add. Nothing else is sent anywhere.
+downloads from the sites whose links you add. The programs for downloading come from GitHub. Nothing else is sent anywhere.
 
 ## Build
 

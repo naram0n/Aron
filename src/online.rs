@@ -20,7 +20,7 @@ pub fn agent() -> ureq::Agent {
         .new_agent()
 }
 
-fn get(url: &str, query: &[(&str, &str)]) -> Result<Value> {
+pub fn get(url: &str, query: &[(&str, &str)]) -> Result<Value> {
     agent()
         .get(url)
         .query_pairs(query.iter().copied())

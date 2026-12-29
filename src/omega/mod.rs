@@ -1,5 +1,6 @@
 //! Omega Downloader: one queue page for YouTube, SoundCloud, Bandcamp and Spotify.
 mod engine;
+pub mod tools;
 
 use crate::app::{Msg, Post};
 use crate::ui::{covers, icons};
@@ -151,10 +152,8 @@ impl Omega {
 
     /// The Download button: retry failed cards too, then work through the queue one card at a time.
     fn start(&mut self, ctx: &egui::Context) {
-        let missing = engine::missing_tools();
-        if !missing.is_empty() {
-            self.notice = format!(
-                "{} not found. In a terminal, run: winget install yt-dlp.yt-dlp Gyan.FFmpeg", missing.join(" and "));
+        if !tools::ready() {
+            self.notice = "The download programs aren't here yet. Try again when they are.".into();
             return;
         }
         self.notice.clear();
@@ -254,6 +253,10 @@ impl Omega {
         });
         if !self.notice.is_empty() {
             ui.colored_label(RED, &self.notice);
+        }
+        let status = tools::status();
+        if !status.is_empty() {
+            ui.label(status);
         }
     }
 

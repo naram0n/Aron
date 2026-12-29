@@ -1,4 +1,5 @@
 //! Everything except the window: link checks, yt-dlp command lines, Spotify track lists, running downloads.
+use super::tools;
 use serde_json::Value;
 use std::io::{BufRead, BufReader};
 use std::os::windows::process::CommandExt;
@@ -7,7 +8,7 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const PROGRESS: &str = "OMEGA-PROGRESS|";
 const SAVED: &str = "OMEGA-SAVED|";
 
@@ -156,18 +157,13 @@ fn build_args(job: &Job, folder: &Path, url: &str, name: Option<&str>) -> Vec<St
 }
 
 fn yt_dlp() -> Command {
-    let mut cmd = Command::new("yt-dlp");
-    cmd.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
+    let mut cmd = Command::new(tools::dir().join("yt-dlp.exe"));
+    // yt-dlp looks for ffmpeg and Deno there: Aron's own come first.
+    let mut path = tools::dir().as_os_str().to_owned();
+    path.push(";");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    cmd.stdin(Stdio::null()).env("PATH", path).creation_flags(CREATE_NO_WINDOW);
     cmd
-}
-
-/// Names of the required programs that are not on PATH.
-pub fn missing_tools() -> Vec<&'static str> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    ["yt-dlp", "ffmpeg"]
-        .into_iter()
-        .filter(|tool| !std::env::split_paths(&path).any(|dir| dir.join(format!("{tool}.exe")).exists()))
-        .collect()
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -182,6 +178,11 @@ pub fn fetch_info(site: Site, url: &str, playlist: bool) -> Result<Info, String>
     if site == Site::Spotify {
         return Ok(fetch_spotify(url)?.info);
     }
+    // Only the first time, until they have arrived. The page tells how far they are.
+    while !tools::ready() {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    let _in_use = tools::IN_USE.read().unwrap();
     let mut cmd = yt_dlp();
     cmd.args(["-J", "--flat-playlist", "--encoding", "utf-8"]);
     if site == Site::YouTube {
@@ -398,6 +399,7 @@ fn already_saved(folder: &Path, name: &str, format: &str) -> Option<PathBuf> {
 /// Run yt-dlp once. `part` is (this run, total runs) for a card made of several runs.
 fn run(args: Vec<String>, control: &Control, emit: &dyn Fn(Event), part: (usize, usize)) -> Result<(usize, bool), String> {
     let fail = |e: std::io::Error| format!("Could not run yt-dlp: {e}");
+    let _in_use = tools::IN_USE.read().unwrap();
     let (reader, writer) = std::io::pipe().map_err(fail)?;
     let mut cmd = yt_dlp();
     cmd.args(args).stdout(writer.try_clone().map_err(fail)?).stderr(writer);
@@ -518,6 +520,7 @@ mod tests {
 
     /// Real downloads: cargo test --release -- --ignored
     fn live(site: Site, url: &str, format: &'static str, ext: &str) {
+        tools::for_tests();
         let dir = std::env::temp_dir().join(format!("omega-live-{}-{site:?}-{ext}", std::process::id()));
         let info = fetch_info(site, url, false).unwrap();
         println!("{info:?}");
@@ -536,6 +539,7 @@ mod tests {
     #[test]
     #[ignore = "network"]
     fn live_cancel() {
+        tools::for_tests();
         let dir = std::env::temp_dir().join(format!("omega-live-cancel-{}", std::process::id()));
         let control = Control::default();
         let job = job(Site::YouTube, "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "Best video", &dir);

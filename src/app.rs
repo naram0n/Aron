@@ -25,7 +25,7 @@ use crate::{
     milkdrop,
     model::*,
     noise::{self, Noise},
-    omega::Omega,
+    omega::{self, Omega},
     online,
     queue::Queue,
     scan,
@@ -593,7 +593,12 @@ impl App {
 
     pub fn omega(&mut self) -> &mut Omega {
         let post = self.post();
-        self.omega.get_or_insert_with(|| Omega::new(&self.ctx, post))
+        self.omega.get_or_insert_with(|| {
+            if self.window != 0 {
+                omega::tools::keep_updated(self.dir.join("tools"), self.ctx.clone());
+            }
+            Omega::new(&self.ctx, post)
+        })
     }
 
     /// Cone's player is open, rather than its library or a page of Aron.

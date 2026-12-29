@@ -482,8 +482,9 @@ fn omega_goes_on_behind_other_pages() {
 
 /// Downloads one short video from the page, with pictures into ARON_SHOTS.
 #[test]
-#[ignore = "needs the internet, yt-dlp and ffmpeg"]
+#[ignore = "needs the internet"]
 fn omega_downloads() {
+    crate::omega::tools::for_tests();
     let out = PathBuf::from(std::env::var_os("ARON_SHOTS").expect("ARON_SHOTS"));
     let dir = library("omega-live", 3);
     let mut h = harness(&dir, vec2(1280.0, 760.0));
