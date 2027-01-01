@@ -13,7 +13,7 @@ use windows::core::{HSTRING, Result, w};
 /// Label, shortcut and the key a click sends. The first row closes the panel.
 pub const ROWS: [(&str, &str, VIRTUAL_KEY); 16] = [
     ("Close controls", "C   ✕", VK_C),
-    ("Back into Aron", "P", VK_P),
+    ("Back into Bassed", "P", VK_P),
     ("Play or pause the music", "Ctrl + Space", PLAY),
     ("Next song", "Ctrl + →", NEXT_SONG),
     ("Previous song", "Ctrl + ←", PREVIOUS_SONG),

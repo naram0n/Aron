@@ -1,6 +1,6 @@
 # Credits
 
-Cone is a video player in Rust, taken from https://github.com/naram0n/Cone and changed to be a page of Aron.
+Cone is a video player in Rust, taken from https://github.com/naram0n/Cone and changed to be a page of Bassed.
 GPL 2 or later, see COPYING.
 
 Its interface is based on **"VLC Redesign" by Juxtopposed**

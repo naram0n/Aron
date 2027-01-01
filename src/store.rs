@@ -48,7 +48,7 @@ impl Store {
         let covers = match Database::create(&cover_path) {
             Ok(db) => db,
             Err(redb::DatabaseError::DatabaseAlreadyOpen) => {
-                anyhow::bail!("Aron is already using this data folder")
+                anyhow::bail!("Bassed is already using this data folder")
             }
             Err(e) => {
                 log::warn!("Rebuilding the cover cache: {e}");

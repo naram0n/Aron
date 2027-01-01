@@ -213,44 +213,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aron"
-version = "4.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "cpal",
- "eframe",
- "egui_kittest",
- "egui_system_font_provider",
- "fastrand",
- "filmcraft-ac3",
- "image",
- "lofty",
- "log",
- "notify",
- "opus-pure",
- "raw-window-handle",
- "rayon",
- "redb",
- "rfd",
- "rtrb",
- "rubato",
- "serde",
- "serde_json",
- "souvlaki",
- "symphonia",
- "trash",
- "tray-icon",
- "unicode-normalization",
- "ureq",
- "walkdir 3.1.1",
- "windows 0.101.0",
- "windows-core 0.101.0",
- "windows-registry",
- "winresource",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -501,6 +463,44 @@ name = "base64ct"
 version = "1.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+
+[[package]]
+name = "bassed"
+version = "4.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "cpal",
+ "eframe",
+ "egui_kittest",
+ "egui_system_font_provider",
+ "fastrand",
+ "filmcraft-ac3",
+ "image",
+ "lofty",
+ "log",
+ "notify",
+ "opus-pure",
+ "raw-window-handle",
+ "rayon",
+ "redb",
+ "rfd",
+ "rtrb",
+ "rubato",
+ "serde",
+ "serde_json",
+ "souvlaki",
+ "symphonia",
+ "trash",
+ "tray-icon",
+ "unicode-normalization",
+ "ureq",
+ "walkdir 3.1.1",
+ "windows 0.101.0",
+ "windows-core 0.101.0",
+ "windows-registry",
+ "winresource",
+]
 
 [[package]]
 name = "bit-set"

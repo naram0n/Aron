@@ -10,7 +10,7 @@ use crate::{
     milkdrop::{self as md, VIRTUAL_KEY, Visuals, panel::ROWS},
 };
 
-/// MilkDrop's own keys, except Space, which plays and pauses everywhere in Aron.
+/// MilkDrop's own keys, except Space, which plays and pauses everywhere in Bassed.
 pub const KEYS: [(Key, VIRTUAL_KEY); 13] = [
     (Key::ArrowRight, md::VK_RIGHT),
     (Key::H, md::VK_H),
@@ -37,7 +37,7 @@ pub fn text_over(ui: &Ui, rect: Rect, align: Align2, line: &str, font: FontId, c
 }
 
 impl App {
-    /// The visuals are on screen in Aron, or would be if they weren't in their own window.
+    /// The visuals are on screen in Bassed, or would be if they weren't in their own window.
     pub fn shows_visuals(&self) -> bool {
         self.mode == Mode::Full || (self.mode == Mode::Normal && *self.page() == Page::MilkDrop)
     }
@@ -106,7 +106,7 @@ impl App {
         let rows: Vec<(&str, &str, VIRTUAL_KEY)> = ROWS
             .into_iter()
             .filter_map(|(label, keys, key)| match key {
-                // Aron has these already, or they are about the other window.
+                // Bassed has these already, or they are about the other window.
                 md::PLAY | md::NEXT_SONG | md::PREVIOUS_SONG | md::VK_F7 | md::VK_ESCAPE => None,
                 md::VK_SPACE => Some((label, "→", key)),
                 md::VK_P if !status.popped => Some(("Open in its own window", keys, key)),

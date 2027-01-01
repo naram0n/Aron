@@ -1,6 +1,6 @@
-//! MilkDrop 3 rebuilt in Rust, as a part of Aron: visuals for whatever Windows is playing.
+//! MilkDrop 3 rebuilt in Rust, as a part of Bassed: visuals for whatever Windows is playing.
 //!
-//! Everything here runs on one thread with a window of its own. Aron shows the picture itself while
+//! Everything here runs on one thread with a window of its own. Bassed shows the picture itself while
 //! that window is hidden; popped out, the window draws straight to the screen.
 
 mod audio;
@@ -43,12 +43,12 @@ use windows::core::{HSTRING, PCWSTR, w};
 
 type Res<T> = Result<T, String>;
 
-/// Rows of the controls that are for the music. Not real keys, those reach Aron by themselves.
+/// Rows of the controls that are for the music. Not real keys, those reach Bassed by themselves.
 pub const PLAY: VIRTUAL_KEY = VIRTUAL_KEY(0x101);
 pub const NEXT_SONG: VIRTUAL_KEY = VIRTUAL_KEY(0x102);
 pub const PREVIOUS_SONG: VIRTUAL_KEY = VIRTUAL_KEY(0x103);
 
-/// What the visuals want Aron to do.
+/// What the visuals want Bassed to do.
 pub enum Ask {
     PlayPause,
     Next,
@@ -71,16 +71,16 @@ pub struct Status {
 
 #[derive(Default)]
 struct Shared {
-    /// The size Aron shows the picture at, while it does.
+    /// The size Bassed shows the picture at, while it does.
     want: Option<(u32, u32)>,
-    /// The next one is drawn once Aron took this, so the screen sets the pace.
+    /// The next one is drawn once Bassed took this, so the screen sets the pace.
     picture: Option<ColorImage>,
     keys: Vec<VIRTUAL_KEY>,
     song: String,
     status: Status,
 }
 
-/// Aron's end of the visuals.
+/// Bassed's end of the visuals.
 pub struct Visuals {
     shared: Arc<Mutex<Shared>>,
     thread: std::thread::Thread,
@@ -98,7 +98,7 @@ fn picture_size(size: Vec2) -> (u32, u32) {
 }
 
 impl Visuals {
-    /// `window` is Aron's, or 0.
+    /// `window` is Bassed's, or 0.
     pub fn start(ctx: egui::Context, window: isize, ask: impl Fn(Ask) + Send + 'static) -> Self {
         let shared = Arc::<Mutex<Shared>>::default();
         let theirs = shared.clone();
@@ -251,7 +251,7 @@ fn find_root() -> Res<PathBuf> {
         .flat_map(|p| p.ancestors())
         .flat_map(|p| [p.to_path_buf(), p.join("MilkDrop 3.28")])
         .find(|p| p.join("Milkdrop3/data/include.fx").is_file())
-        .ok_or("MilkDrop's presets are missing. Put the folder \"MilkDrop 3.28\" next to Aron.".into())
+        .ok_or("MilkDrop's presets are missing. Put the folder \"MilkDrop 3.28\" next to Bassed.".into())
 }
 
 /// `filter` as in `playlist::wanted`.
@@ -318,7 +318,7 @@ fn spawn_loader(mut loader: Loader) -> (Sender<Job>, Receiver<Loaded>) {
 extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
         match msg {
-            // Back into Aron.
+            // Back into Bassed.
             WM_CLOSE => {
                 let _ = PostMessageW(Some(hwnd), WM_KEYDOWN, WPARAM(VK_P.0 as usize), LPARAM(0));
                 return LRESULT(0);
@@ -349,7 +349,7 @@ fn create_window(w: i32, h: i32, ex: WINDOW_EX_STYLE) -> windows::core::Result<H
             hInstance: instance.into(),
             hIcon: LoadIconW(Some(instance.into()), PCWSTR(1 as _)).unwrap_or_default(),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
-            lpszClassName: w!("aron-milkdrop"),
+            lpszClassName: w!("bassed-milkdrop"),
             ..Default::default()
         };
         RegisterClassW(&class);
@@ -473,7 +473,7 @@ pub enum Saved {
 struct Show {
     link: Link,
     hwnd: HWND,
-    /// The window is showing. Otherwise Aron shows the picture, if it wants one.
+    /// The window is showing. Otherwise Bassed shows the picture, if it wants one.
     popped: bool,
     root: PathBuf,
     data: PathBuf,
@@ -704,7 +704,7 @@ impl Show {
         }
     }
 
-    /// Moves the picture into its own window, or back into Aron.
+    /// Moves the picture into its own window, or back into Bassed.
     fn pop(&mut self, out: bool) {
         unsafe {
             if out {
@@ -732,7 +732,7 @@ impl Show {
     fn key(&mut self, key: VIRTUAL_KEY) -> bool {
         let blend = self.set("blendtimeuser", 1.7);
         self.info_at = None;
-        // The same as in Aron's own window, which handles these itself.
+        // The same as in Bassed's own window, which handles these itself.
         let ctrl = self.popped && unsafe { GetKeyState(VK_CONTROL.0 as i32) } < 0;
         let key = match key {
             VK_SPACE if ctrl => PLAY,
@@ -774,7 +774,7 @@ impl Show {
         true
     }
 
-    /// Tells Aron what changed. Call often.
+    /// Tells Bassed what changed. Call often.
     fn report(&mut self) {
         // The frame rate changes all the time; twice a second is readable.
         if self.info_at.is_none_or(|t| t.elapsed() > Duration::from_millis(500)) {
@@ -877,7 +877,7 @@ impl Show {
         }
         let picture = r.capture().map_err(err)?;
         let mut s = self.link.lock();
-        // Aron may have moved on to something else meanwhile.
+        // Bassed may have moved on to something else meanwhile.
         s.picture = s.want.is_some().then_some(picture);
         Ok(true)
     }
@@ -1130,7 +1130,7 @@ fn message_loop(hwnd: HWND) -> Res<()> {
             if drawn.elapsed() > Duration::from_secs(2) {
                 with_show(|s| s.audio = None);
             }
-            // Aron ends this early when it wants a picture. Messages for MilkPanel do not.
+            // Bassed ends this early when it wants a picture. Messages for MilkPanel do not.
             let wait = if milkpanel::is_open() { 10 } else { 50 };
             std::thread::park_timeout(Duration::from_millis(wait));
             continue;
@@ -1147,7 +1147,7 @@ fn message_loop(hwnd: HWND) -> Res<()> {
 
 /// Needs the presets and a graphics card. Never shows a window.
 #[test]
-fn aron_gets_pictures_of_the_size_it_wants() {
+fn bassed_gets_pictures_of_the_size_it_wants() {
     if find_root().is_err() {
         return;
     }

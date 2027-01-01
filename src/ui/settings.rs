@@ -134,7 +134,7 @@ impl App {
             });
 
             section(ui, icons::OPEN_IN_FULL, "Window", |ui| {
-                if check(ui, &mut self.settings.start_with_windows, "Start Aron with Windows")
+                if check(ui, &mut self.settings.start_with_windows, "Start Bassed with Windows")
                     && let Err(e) = system::start_with_windows(self.settings.start_with_windows)
                 {
                     self.settings.start_with_windows = !self.settings.start_with_windows;
@@ -184,7 +184,7 @@ impl App {
                         let post = self.post();
                         std::thread::spawn(move || {
                             let picked = rfd::FileDialog::new()
-                                .add_filter("Aron data", &["aron"])
+                                .add_filter("Bassed data", &["bassed", "aron"])
                                 .pick_file();
                             if let Some(path) = picked {
                                 let data = crate::import::read_backup(&path);
@@ -202,14 +202,15 @@ impl App {
                     if button(ui, icons::HISTORY, "Clear listening history").clicked() {
                         self.ask(Action::ClearHistory);
                     }
-                    if danger_button(ui, icons::RESTART_ALT, "Reset Aron").clicked() {
+                    if danger_button(ui, icons::RESTART_ALT, "Reset Bassed").clicked() {
                         self.ask(Action::Reset);
                     }
                 });
             });
 
             section(ui, icons::INFO, "About", |ui| {
-                ui.label(format!("Aron {}", env!("CARGO_PKG_VERSION")));
+                ui.label(format!("Bassed {}", env!("CARGO_PKG_VERSION")));
+                dim(ui, "Media Player");
                 dim(ui, "Based on Nora by Sandakan Nipunajith, under the MIT licence.");
                 dim(ui, "Uses Futura if installed, the Poppins font (OFL) and Google's Material Symbols (Apache 2.0).");
                 if check(ui, &mut self.settings.verbose_logs, "Write detailed logs") {
@@ -217,7 +218,7 @@ impl App {
                 }
                 ui.horizontal(|ui| {
                     if button(ui, icons::OPEN_IN_NEW, "Open the log file").clicked() {
-                        system::open(&self.dir.join("aron.log"));
+                        system::open(&self.dir.join("bassed.log"));
                     }
                     if button(ui, icons::FOLDER_OPEN, "Open the data folder").clicked() {
                         system::open(&self.dir);

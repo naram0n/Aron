@@ -15,7 +15,7 @@ pub fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(tls)
         .timeout_global(Some(Duration::from_secs(20)))
-        .user_agent("aron")
+        .user_agent("bassed")
         .build()
         .new_agent()
 }

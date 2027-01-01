@@ -60,7 +60,7 @@ impl Source {
         let stream = MediaSourceStream::new(Box::new(file), Default::default());
         let format = symphonia::default::get_probe()
             .probe(&hint, stream, Default::default(), Default::default())
-            .context("This file isn't in a format Aron can play")?;
+            .context("This file isn't in a format Bassed can play")?;
         let track = format.default_track(TrackType::Audio).context("No audio in this file")?;
         let params =
             track.codec_params.as_ref().and_then(|p| p.audio()).context("No audio in this file")?;
@@ -105,7 +105,7 @@ impl Source {
             Codec::Other(
                 symphonia::default::get_codecs()
                     .make_audio_decoder(params, &AudioDecoderOptions::default())
-                    .context("This file isn't in a format Aron can play")?,
+                    .context("This file isn't in a format Bassed can play")?,
             )
         };
         Ok(Self {

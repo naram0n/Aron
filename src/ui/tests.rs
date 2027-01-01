@@ -352,7 +352,7 @@ fn every_page_draws_at_every_size() {
 }
 
 #[test]
-fn cone_uses_arons_history() {
+fn cone_uses_bassed_history() {
     use crate::cone::Page as Video;
     let dir = library("cone", 3);
     let mut h = harness(&dir, vec2(1280.0, 760.0));
@@ -480,12 +480,12 @@ fn omega_goes_on_behind_other_pages() {
     h.get_by_label("Only Spotify track, album and playlist links work");
 }
 
-/// Downloads one short video from the page, with pictures into ARON_SHOTS.
+/// Downloads one short video from the page, with pictures into BASSED_SHOTS.
 #[test]
 #[ignore = "needs the internet"]
 fn omega_downloads() {
     crate::omega::tools::for_tests();
-    let out = PathBuf::from(std::env::var_os("ARON_SHOTS").expect("ARON_SHOTS"));
+    let out = PathBuf::from(std::env::var_os("BASSED_SHOTS").expect("BASSED_SHOTS"));
     let dir = library("omega-live", 3);
     let mut h = harness(&dir, vec2(1280.0, 760.0));
     app(&mut h).settings.theme = ThemeChoice::Dark;
@@ -529,7 +529,7 @@ fn omega_downloads() {
     app(&mut h).go(Page::Omega);
     wait(&mut h, "1 file saved");
     shot(&mut h, "omega-done");
-    // Opens in Aron's own video player.
+    // Opens in Bassed's own video player.
     h.get_by_label("Open file").click();
     h.run_steps(5);
     assert!(app(&mut h).shows_video());
@@ -638,12 +638,12 @@ fn big_library_stays_fast() {
     }
 }
 
-/// Pictures of every page, from the library in ARON_DATA_DIR into ARON_SHOTS.
+/// Pictures of every page, from the library in BASSED_DATA_DIR into BASSED_SHOTS.
 #[test]
 #[ignore]
 fn pictures() {
-    let dir = PathBuf::from(std::env::var_os("ARON_DATA_DIR").expect("ARON_DATA_DIR"));
-    let out = PathBuf::from(std::env::var_os("ARON_SHOTS").expect("ARON_SHOTS"));
+    let dir = PathBuf::from(std::env::var_os("BASSED_DATA_DIR").expect("BASSED_DATA_DIR"));
+    let out = PathBuf::from(std::env::var_os("BASSED_SHOTS").expect("BASSED_SHOTS"));
     let mut h = harness(&dir, vec2(1440.0, 860.0));
     app(&mut h).settings.muted = true;
     app(&mut h).toggle_mute();

@@ -96,11 +96,15 @@ pub fn open(path: &Path) {
 pub fn start_with_windows(on: bool) -> Result<()> {
     let key =
         windows_registry::CURRENT_USER.create(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
+    // The entry from when this was called Aron.
+    if key.get_string("Aron").is_ok() {
+        key.remove_value("Aron")?;
+    }
     if on {
         let exe = std::env::current_exe()?;
-        key.set_string("Aron", format!("\"{}\" --startup", exe.display()))?;
-    } else if key.get_string("Aron").is_ok() {
-        key.remove_value("Aron")?;
+        key.set_string("Bassed", format!("\"{}\" --startup", exe.display()))?;
+    } else if key.get_string("Bassed").is_ok() {
+        key.remove_value("Bassed")?;
     }
     Ok(())
 }
@@ -146,10 +150,10 @@ pub fn round_corners(window: isize) {
 
 fn pipe_name(dir: &Path) -> String {
     let key = crate::tags::cover_key(crate::model::path_key(dir).as_bytes());
-    format!(r"\\.\pipe\aron-{key:016x}")
+    format!(r"\\.\pipe\bassed-{key:016x}")
 }
 
-/// Hands the files to an Aron that is already running. False when there is none.
+/// Hands the files to a Bassed that is already running. False when there is none.
 pub fn send_to_running(dir: &Path, files: &[PathBuf]) -> bool {
     let Ok(mut pipe) = File::options().write(true).open(pipe_name(dir)) else { return false };
     let text: Vec<String> = files.iter().map(|f| f.to_string_lossy().into_owned()).collect();
@@ -157,7 +161,7 @@ pub fn send_to_running(dir: &Path, files: &[PathBuf]) -> bool {
     true
 }
 
-/// Waits for later copies of Aron and passes on the files they were opened with.
+/// Waits for later copies of Bassed and passes on the files they were opened with.
 pub fn listen(dir: &Path, on_open: impl Fn(Vec<PathBuf>) + Send + 'static) {
     let name = HSTRING::from(pipe_name(dir));
     std::thread::spawn(move || {

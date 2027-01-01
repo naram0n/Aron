@@ -1,4 +1,4 @@
-//! Aron's own copies of the programs that do the downloading, kept up to date from their official releases.
+//! Bassed's own copies of the programs that do the downloading, kept up to date from their official releases.
 use crate::online;
 use anyhow::{Context, Result, ensure};
 use eframe::egui;
@@ -179,7 +179,7 @@ fn unpack(package: &Path, file: &str, to: &Path) -> Result<()> {
 pub fn for_tests() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        DIR.set(std::env::temp_dir().join("aron-test-tools")).unwrap();
+        DIR.set(std::env::temp_dir().join("bassed-test-tools")).unwrap();
         update(&egui::Context::default()).unwrap();
     });
 }

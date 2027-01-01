@@ -25,7 +25,7 @@ pub struct Imported {
     pub settings: Option<Settings>,
 }
 
-/// Aron's own export file.
+/// Bassed's own export file.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Backup {
     pub settings: Settings,
@@ -38,7 +38,7 @@ pub struct Backup {
 
 pub fn read_backup(path: &Path) -> Result<Imported> {
     let backup: Backup =
-        serde_json::from_slice(&fs::read(path)?).context("This isn't an Aron data file")?;
+        serde_json::from_slice(&fs::read(path)?).context("This isn't a Bassed data file")?;
     let index: HashMap<SongId, usize> =
         backup.songs.iter().enumerate().map(|(i, s)| (s.id, i)).collect();
     let covers: HashMap<u64, Vec<u8>> = backup.covers.into_iter().collect();

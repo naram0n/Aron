@@ -158,7 +158,7 @@ fn build_args(job: &Job, folder: &Path, url: &str, name: Option<&str>) -> Vec<St
 
 fn yt_dlp() -> Command {
     let mut cmd = Command::new(tools::dir().join("yt-dlp.exe"));
-    // yt-dlp looks for ffmpeg and Deno there: Aron's own come first.
+    // yt-dlp looks for ffmpeg and Deno there: Bassed's own come first.
     let mut path = tools::dir().as_os_str().to_owned();
     path.push(";");
     path.push(std::env::var_os("PATH").unwrap_or_default());

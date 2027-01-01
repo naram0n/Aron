@@ -1,4 +1,4 @@
-//! Direct3D: video frames, their color adjustments, and the way to Aron's OpenGL window.
+//! Direct3D: video frames, their color adjustments, and the way to Bassed's OpenGL window.
 use eframe::{egui, glow::{self, HasContext}};
 use std::ffi::c_void;
 use std::sync::Arc;
@@ -228,7 +228,7 @@ struct Shown {
     shared: Option<(Texture, HANDLE)>,
 }
 
-/// The video as a texture that Aron's window can draw. Needs the window's OpenGL context to be current.
+/// The video as a texture that Bassed's window can draw. Needs the window's OpenGL context to be current.
 #[derive(Default)]
 pub struct Screen {
     /// Outer None: not tried yet.

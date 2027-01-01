@@ -23,7 +23,7 @@ pub struct Colors {
 }
 
 impl Colors {
-    /// Aron's colors in the roles of Cone's design.
+    /// Bassed's colors in the roles of Cone's design.
     pub fn new(ctx: &egui::Context) -> Self {
         let c = theme::colors(ctx);
         let dark = ctx.theme() == egui::Theme::Dark;

@@ -16,7 +16,7 @@ const BOTTOM: f32 = 54.0;
 const PANEL: f32 = 400.0;
 
 impl Cone {
-    /// Draws everything into `full`: Aron's page, or the whole window.
+    /// Draws everything into `full`: Bassed's page, or the whole window.
     pub fn ui(&mut self, ui: &mut Ui, full: Rect) {
         self.c = theme::Colors::new(ui.ctx());
         if ui.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_pressed()) {

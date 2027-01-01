@@ -240,7 +240,7 @@ pub fn write(path: &Path, new: &Fields, cover: &CoverEdit) -> Result<()> {
     }
 
     let mut name = path.file_name().context("Bad path")?.to_owned();
-    name.push(".aron-tmp");
+    name.push(".bassed-tmp");
     let temp = path.with_file_name(name);
     let result = save_copy(path, &temp, tag, new);
     if result.is_err() {

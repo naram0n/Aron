@@ -33,7 +33,7 @@ pub fn is_media(path: &Path) -> bool {
     library::is_kind(path, &library::VIDEO)
 }
 
-/// What Aron has to do for Cone.
+/// What Bassed has to do for Cone.
 pub enum Ask {
     Mode(Mode),
     Go(Page),
@@ -170,7 +170,7 @@ pub struct Cone {
     fresh: bool,
     pub player: Option<Player>,
     pub video: Option<egui::TextureId>,
-    /// Aron's; changed with `set_mode`.
+    /// Bassed's; changed with `set_mode`.
     pub mode: Mode,
     pub asks: Vec<Ask>,
     pub library: Vec<Item>,
@@ -436,7 +436,7 @@ impl Cone {
         }
     }
 
-    /// Brings the newest picture into Aron's window. Before drawing, while its OpenGL context is current.
+    /// Brings the newest picture into Bassed's window. Before drawing, while its OpenGL context is current.
     pub fn show_picture(&mut self, frame: &mut eframe::Frame) {
         let changed = self.player.as_mut().is_some_and(|p| std::mem::take(&mut p.picture_changed));
         if self.player.is_some() && !changed && !std::mem::take(&mut self.fresh) {
@@ -807,7 +807,7 @@ impl Cone {
         self.asks.push(Ask::Go(page));
     }
 
-    /// Aron went to another page, perhaps one of its own.
+    /// Bassed went to another page, perhaps one of its own.
     pub fn page_changed(&mut self, page: Option<Page>) {
         self.in_player = false;
         self.panel = None;
@@ -834,7 +834,7 @@ impl Cone {
         self.set_mode(if on { Mode::Full } else { Mode::Normal });
     }
 
-    /// Aron's mini window, with the video in it.
+    /// Bassed's mini window, with the video in it.
     pub fn toggle_small(&mut self) {
         if self.source().is_some() {
             (self.in_player, self.panel) = (true, None);

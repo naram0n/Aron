@@ -104,7 +104,7 @@ impl Cone {
         let c = self.c;
         egui::Frame::new().inner_margin(24).show(ui, |ui| {
             ui.label(egui::RichText::new("Cone").font(medium(18.0)).color(c.fg1));
-            ui.label("Cone Player 2, built into Aron. It plays with the decoders that Windows has.");
+            ui.label("Cone Player 2, built into Bassed. It plays with the decoders that Windows has.");
             ui.label("Design: \"VLC Redesign\" by Juxtopposed (CC BY 4.0), adapted.");
             ui.label("Free software: GNU General Public License, version 2 or later.");
             ui.label("Not made or approved by VideoLAN.");

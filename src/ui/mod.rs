@@ -226,10 +226,10 @@ impl App {
         picture(ui, logo, 0.0, defaults(ui.ctx()).logo.id(), Color32::WHITE);
         let name =
             Rect::from_min_size(pos2(logo.right() + 10.0, rect.top()), vec2(80.0, rect.height()));
-        text(ui, name, Align2::LEFT_CENTER, "Aron", semibold(17.0), colors.text);
+        text(ui, name, Align2::LEFT_CENTER, "Bassed", semibold(17.0), colors.text);
 
         let id = Id::unique("title buttons");
-        let mut x = rect.left() + 110.0;
+        let mut x = rect.left() + 124.0;
         let mut nav = |ui: &mut Ui, glyph: &str, label: &str, enabled: bool| {
             let at = Rect::from_min_size(pos2(x, rect.top() + 5.0), vec2(32.0, 32.0));
             x += 36.0;

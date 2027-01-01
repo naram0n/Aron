@@ -196,7 +196,7 @@ impl Omega {
         });
     }
 
-    /// Aron calls this on every page, so that the queue goes on.
+    /// Bassed calls this on every page, so that the queue goes on.
     pub fn receive(&mut self, ctx: &egui::Context) {
         while let Ok(message) = self.receiver.try_recv() {
             let id = match &message {
@@ -502,11 +502,11 @@ impl Omega {
         self.log_window(ui.ctx());
     }
 
-    /// Asks before a download is lost. False means Aron should stay open.
+    /// Asks before a download is lost. False means Bassed should stay open.
     pub fn may_quit(&self) -> bool {
         self.running.is_none()
             || rfd::MessageDialog::new()
-                .set_title("Aron")
+                .set_title("Bassed")
                 .set_description("Stop the current download and quit?")
                 .set_buttons(rfd::MessageButtons::OkCancel)
                 .show()
@@ -520,7 +520,7 @@ impl Omega {
     }
 }
 
-/// Omega's own look, in Aron's light theme too.
+/// Omega's own look, in Bassed's light theme too.
 fn style(style: &mut egui::Style) {
     style.spacing.button_padding = Vec2::new(10.0, 6.0);
     style.spacing.interact_size.y = 30.0;

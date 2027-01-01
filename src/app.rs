@@ -40,7 +40,7 @@ pub enum Msg {
     Audio(audio::Event),
     Scan(scan::Progress),
     FilesChanged,
-    /// Aron was started again, perhaps with files.
+    /// Bassed was started again, perhaps with files.
     Open(Vec<PathBuf>),
     Media(MediaControlEvent),
     Taskbar(TaskbarButton),
@@ -413,7 +413,7 @@ impl App {
     fn connect_windows(&mut self) {
         let post = self.post();
         let hwnd = Some(self.window as *mut std::ffi::c_void);
-        let config = souvlaki::PlatformConfig { display_name: "Aron", dbus_name: "aron", hwnd };
+        let config = souvlaki::PlatformConfig { display_name: "Bassed", dbus_name: "bassed", hwnd };
         match MediaControls::new(config) {
             Ok(mut media) => {
                 let post = post.clone();
@@ -442,7 +442,7 @@ impl App {
     fn make_tray(&self) -> Result<tray_icon::TrayIcon> {
         use tray_icon::{MouseButton, TrayIconEvent, menu::*};
         let menu = Menu::new();
-        let toggle = MenuItem::new("Show or hide Aron", true, None);
+        let toggle = MenuItem::new("Show or hide Bassed", true, None);
         let exit = MenuItem::new("Exit", true, None);
         menu.append_items(&[&toggle, &PredefinedMenuItem::separator(), &exit])?;
         let exit_id = exit.id().clone();
@@ -462,7 +462,7 @@ impl App {
         Ok(tray_icon::TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
-            .with_tooltip("Aron")
+            .with_tooltip("Bassed")
             .with_icon(tray_icon::Icon::from_rgba(image.into_raw(), 32, 32)?)
             .build()?)
     }
@@ -601,7 +601,7 @@ impl App {
         })
     }
 
-    /// Cone's player is open, rather than its library or a page of Aron.
+    /// Cone's player is open, rather than its library or a page of Bassed.
     pub fn shows_video(&self) -> bool {
         matches!(self.page(), Page::Cone(_)) && self.cone.as_ref().is_some_and(Cone::shows_player)
     }
@@ -932,9 +932,9 @@ impl App {
         let song = self.now.and_then(|id| self.lib.song(id)).cloned();
         let video = self.cone_shown.clone().filter(|_| !self.playing);
         let title = match (&song, &video) {
-            (_, Some((title, _))) => format!("{title} - Aron"),
+            (_, Some((title, _))) => format!("{title} - Bassed"),
             (Some(s), _) if self.playing => format!("{} - {}", s.title, s.artist_line()),
-            _ => "Aron".into(),
+            _ => "Bassed".into(),
         };
         self.ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
         if let Some(tray) = &self.tray {
@@ -1012,7 +1012,7 @@ impl App {
         if self.store.meta::<bool>("started").is_some() {
             return;
         }
-        // The Electron version of Aron kept its files in this same folder.
+        // The Electron version of Aron, as this was called, kept its files in this same folder.
         if self.dir.join("songs.json").exists() {
             match import::read(&self.dir) {
                 Ok(old) => self.take_import(old, true),
@@ -1142,7 +1142,8 @@ impl App {
             Ok(e) if e.kind.is_access() => {}
             Ok(e)
                 if !e.paths.is_empty()
-                    && e.paths.iter().all(|p| p.extension().is_some_and(|x| x == "aron-tmp")) => {}
+                    && e.paths.iter().all(|p| p.extension().is_some_and(|x| x == "bassed-tmp")) => {
+            }
             Ok(_) => post.send(Msg::FilesChanged),
             Err(e) => log::warn!("Watching folders: {e}"),
         };
@@ -1328,7 +1329,7 @@ impl App {
                 "Clear",
             ),
             Action::Reset => (
-                "Reset Aron?".into(),
+                "Reset Bassed?".into(),
                 "This erases your library, playlists, listening history and settings. It can't be \
                  undone. Your music files are not touched."
                     .into(),
@@ -1433,7 +1434,7 @@ impl App {
                 }
                 self.watch();
                 (self.history, self.history_at) = (vec![Page::Songs], 0);
-                self.say("Aron is as good as new");
+                self.say("Bassed is as good as new");
             }
         }
     }
@@ -1607,9 +1608,9 @@ impl App {
                 .collect(),
         };
         self.background(move || {
-            let name = format!("Aron {}.aron", chrono::Local::now().format("%Y-%m-%d"));
+            let name = format!("Bassed {}.bassed", chrono::Local::now().format("%Y-%m-%d"));
             let picked = rfd::FileDialog::new()
-                .add_filter("Aron data", &["aron"])
+                .add_filter("Bassed data", &["bassed"])
                 .set_file_name(name)
                 .save_file();
             let Some(path) = picked else { return Msg::AddFolders(Vec::new()) };
